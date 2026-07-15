@@ -1,15 +1,12 @@
 import React, { useState, useContext } from 'react';
 import { AppContext } from '../context/AppContext';
 import { supabase } from '../supabaseClient';
-import { Bot, Mail, Lock, User, Briefcase, ArrowRight } from 'lucide-react';
+import { Mail, Lock, ArrowRight } from 'lucide-react';
 
 const Auth = () => {
   const { addNotification } = useContext(AppContext);
-  const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [name, setName] = useState("");
-  const [biz, setBiz] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
@@ -26,48 +23,12 @@ const Auth = () => {
         return;
       }
 
-      if (isLogin) {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-        addNotification("Supabase login authenticated successfully.", "success");
-      } else {
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            data: {
-              full_name: name,
-              owner_name: name,
-              business_name: biz
-            }
-          }
-        });
-        if (error) throw error;
-        
-        if (data?.user) {
-          try {
-            await supabase.from('profiles').upsert({
-              id: data.user.id,
-              business_name: biz,
-              owner_name: name,
-              email: email
-            });
-          } catch (dbErr) {
-            console.warn("Could not sync profile to Supabase database:", dbErr);
-          }
-
-          if (!data.session) {
-            addNotification("Verification email sent! Please check your inbox.", "info");
-            setErrorMsg("Verification email sent. Please check your inbox to confirm your email.");
-            setLoading(false);
-            return;
-          }
-        }
-        addNotification("Supabase profile created successfully.", "success");
-      }
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      addNotification("Successfully authenticated.", "success");
     } catch (sbError) {
       console.error("Supabase Auth error:", sbError);
-      setErrorMsg(sbError.message || "An authentication error occurred.");
+      setErrorMsg(sbError.message || "Invalid credentials. Access Denied.");
     } finally {
       setLoading(false);
     }
@@ -105,10 +66,10 @@ const Auth = () => {
             👔
           </div>
           <h2 className="font-poppins" style={{ fontSize: '1.45rem', fontWeight: 800, color: '#fff', margin: 0 }}>
-            {isLogin ? 'Welcome back to Agent CEO' : 'Create Business OS Account'}
+            Welcome to Agent CEO
           </h2>
           <p style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.6)', marginTop: '4px' }}>
-            {isLogin ? 'Sign in to access your business co-pilot ledger.' : 'Register owner details to spin up custom OS databases.'}
+            Sign in using your assigned owner credentials.
           </p>
         </div>
 
@@ -125,40 +86,6 @@ const Auth = () => {
             }}>
               {errorMsg}
             </div>
-          )}
-          {!isLogin && (
-            <>
-              <div className="form-group">
-                <label style={{ color: 'rgba(255,255,255,0.8)', fontSize: '0.72rem' }}>Founder / Owner Name</label>
-                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                  <User size={14} style={{ position: 'absolute', left: '10px', color: 'rgba(255,255,255,0.4)' }} />
-                  <input 
-                    type="text" 
-                    className="form-control" 
-                    style={{ paddingLeft: '32px', background: 'rgba(255,255,255,0.04)', color: '#fff', border: '1px solid rgba(255,255,255,0.1)' }} 
-                    placeholder="Ravi Kumar"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-              <div className="form-group">
-                <label style={{ color: 'rgba(255,255,255,0.8)', fontSize: '0.72rem' }}>Business Entity Name</label>
-                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                  <Briefcase size={14} style={{ position: 'absolute', left: '10px', color: 'rgba(255,255,255,0.4)' }} />
-                  <input 
-                    type="text" 
-                    className="form-control" 
-                    style={{ paddingLeft: '32px', background: 'rgba(255,255,255,0.04)', color: '#fff', border: '1px solid rgba(255,255,255,0.1)' }} 
-                    placeholder="My Business"
-                    value={biz}
-                    onChange={(e) => setBiz(e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-            </>
           )}
 
           <div className="form-group">
@@ -199,19 +126,9 @@ const Auth = () => {
             disabled={loading}
             style={{ padding: '12px', justifyContent: 'center' }}
           >
-            {loading ? 'Processing...' : (isLogin ? 'Sign In to Operations' : 'Confirm Registration')} <ArrowRight size={14} />
+            {loading ? 'Authenticating...' : 'Sign In to Operations'} <ArrowRight size={14} />
           </button>
         </form>
-
-        {/* Footer switch link */}
-        <div style={{ textAlign: 'center', marginTop: '18px', fontSize: '0.78rem' }}>
-          <button 
-            onClick={() => setIsLogin(!isLogin)}
-            style={{ background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', fontWeight: 600 }}
-          >
-            {isLogin ? "Don't have an account? Sign Up" : "Already have an account? Sign In"}
-          </button>
-        </div>
       </div>
     </div>
   );
