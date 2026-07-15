@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Finance Dashboard — Agent CEO AI</title>
+  <meta name="description" content="Track revenue, expenses, profit, cash flow, GST, and budget allocations with AI-powered financial insights.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>👔</text></svg>">
+  
+  <script>
+    // Authentication & Authorization check
+    if (!localStorage.getItem("agent_ceo_active_login")) {
+      window.location.href = "login.html";
+    }
+    // Immediate Theme Initialization (Prevents light mode flashes)
+    const savedTheme = localStorage.getItem("agent_ceo_theme") || "light";
+    document.documentElement.setAttribute("data-theme", savedTheme);
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="pages.css">
+  <style>
+    .finance-page { padding: 28px; overflow-y: auto; flex-grow: 1; }
+
+    /* 6-col KPI */
+    .kpi-grid-6-fin { display:grid; grid-template-columns:repeat(6,1fr); gap:16px; margin-bottom:24px; }
+    @media(max-width:1200px){ .kpi-grid-6-fin{ grid-template-columns:repeat(3,1fr);} }
+    @media(max-width:700px){ .kpi-grid-6-fin{ grid-template-columns:repeat(2,1fr);} }
+
+    /* Financial sections grids (4-panel for cash, gst, budget, health) */
+    .finance-grid-4 { display:grid; grid-template-columns:1fr 1fr 1.1fr 0.9fr; gap:20px; margin-bottom:24px; }
+    @media(max-width:1100px){ .finance-grid-4{ grid-template-columns:1fr 1fr;} }
+    @media(max-width:600px){ .finance-grid-4{ grid-template-columns:1fr;} }
+
+    /* Expense cards */
+    .expense-cards-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:20px; }
+    @media(max-width:700px){ .expense-cards-grid{ grid-template-columns:repeat(2,1fr);} }
+    .exp-category-card { background:var(--background); border:1px solid var(--border); border-radius:12px; padding:12px 14px; display:flex; align-items:center; gap:12px; }
+    .exp-category-icon { width:32px; height:32px; border-radius:8px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .exp-category-info label { font-size:0.7rem; color:var(--text-muted); text-transform:uppercase; font-weight:700; }
+    .exp-category-info strong { display:block; font-size:0.85rem; color:var(--text); margin-top:1px; }
+
+    /* Badges */
+    .status-partial { background:rgba(245,158,11,.08); color:#f59e0b; padding:3px 10px; border-radius:20px; font-size:0.72rem; font-weight:700; }
+
+    /* Cash Flow tracker */
+    .cashflow-flow { display:flex; flex-direction:column; gap:10px; }
+    .cashflow-item { display:flex; justify-content:space-between; align-items:center; padding:10px 14px; border-radius:10px; background:var(--background); border:1px solid var(--border); }
+    .cashflow-item span { font-size:0.8rem; color:var(--text-secondary); }
+    .cashflow-item strong { font-size:0.85rem; }
+
+    /* Budget Utilisation progress */
+    .budget-track-row { display:flex; flex-direction:column; gap:12px; }
+    .budget-bar-wrap { display:flex; flex-direction:column; gap:4px; }
+    .budget-bar-info { display:flex; justify-content:space-between; font-size:0.78rem; }
+    .budget-bar-info label { color:var(--text-secondary); font-weight:500; }
+    .budget-bar-info span { color:var(--text-muted); }
+
+    /* Financial Health Circular score */
+    .health-score-card { display:flex; flex-direction:column; align-items:center; text-align:center; padding:20px; }
+    .radial-health { width:100px; height:100px; border-radius:50%; background:radial-gradient(closest-side,var(--card-bg) 80%,transparent 0 99%,#10b981 0),conic-gradient(#10b981 94%,#e2e8f0 0); display:flex; align-items:center; justify-content:center; font-size:1.8rem; font-weight:800; color:var(--text); margin-bottom:12px; }
+
+    .action-row { display:flex; gap:4px; justify-content:flex-end; }
+    .act-btn { width:28px; height:28px; border-radius:7px; border:1px solid var(--border); background:var(--background); color:var(--text-secondary); cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all .2s; }
+    .act-btn:hover { background:var(--primary); color:#fff; border-color:var(--primary); transform:translateY(-1px); }
+    .act-btn svg { width:13px; height:13px; }
+
+    /* AI panel recommendation card */
+    .ai-rec-card { background:var(--card-bg); border-radius:12px; border:1px solid var(--border); padding:14px 16px; display:flex; gap:12px; align-items:flex-start; transition:transform .2s,box-shadow .2s; }
+    .ai-rec-card:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(0,0,0,.08); }
+    .ai-rec-icon { width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .ai-rec-icon svg { width:16px; height:16px; }
+    .ai-rec-body p { font-size:0.82rem; color:var(--text); line-height:1.5; }
+    .ai-rec-body small { font-size:0.72rem; color:var(--text-muted); }
+    .priority-badge { font-size:0.65rem; font-weight:700; padding:2px 8px; border-radius:20px; }
+    .priority-urgent { background:rgba(239,68,68,.12); color:#dc2626; }
+    .priority-high { background:rgba(245,158,11,.12); color:#d97706; }
+    .priority-medium { background:rgba(37,99,235,.12); color:#2563eb; }
+    .priority-insight { background:rgba(16,185,129,.12); color:#059669; }
+
+    /* Sidebar collapse */
+    .sidebar.collapsed .sidebar-collapse-btn span { display:none; }
+    .sidebar.collapsed { width:70px; }
+    .sidebar.collapsed .logo-info, .sidebar.collapsed .user-info, .sidebar.collapsed .menu-label, .sidebar.collapsed .menu-item span, .sidebar.collapsed .menu-item .badge { display:none; }
+    .sidebar.collapsed .menu-item { justify-content:center; }
+    .sidebar-collapse-btn { display:flex; align-items:center; gap:10px; padding:10px 16px; color:var(--text-secondary); background:none; border:none; cursor:pointer; font-size:0.82rem; width:100%; border-top:1px solid var(--border); margin-top:auto; transition:color .2s; }
+    .sidebar-collapse-btn:hover { color:var(--primary); }
+    .main-wrapper.expanded { margin-left:70px; }
+  </style>
+</head>
+<body>
+<div className="app-container">
+
+  <!-- Mobile nav -->
+  <div className="mobile-nav-bar">
+    <button className="mobile-menu-toggle" id="mobileMenuBtn"><i data-lucide="menu"></i></button>
+    <div className="mobile-logo"><div className="logo-icon">👔</div><span className="logo-text">Agent CEO</span></div>
+    <div style="width:38px;"></div>
+  </div>
+
+  <!-- Sidebar -->
+  <aside className="sidebar" id="sidebar">
+    <div className="sidebar-brand">
+      <div className="logo">
+        <div className="logo-icon-wrap"><span className="logo-emoji">👔</span></div>
+        <div className="logo-info"><h1 className="logo-title">Agent CEO</h1><span className="logo-tagline">Business OS</span></div>
+      </div>
+    </div>
+    <nav className="sidebar-menu">
+      <div className="menu-label">Operations</div>
+      <a href="dashboard.html" className="menu-item"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></a>
+      <a href="ai-assistant.html" className="menu-item"><i data-lucide="bot"></i><span>AI Assistant</span><span className="badge badge-primary">LIVE</span></a>
+      <a href="inventory.html" className="menu-item"><i data-lucide="package"></i><span>Inventory</span></a>
+      <a href="sales.html" className="menu-item"><i data-lucide="receipt"></i><span>Sales</span></a>
+      <a href="customers.html" className="menu-item"><i data-lucide="users"></i><span>Customers</span></a>
+      <a href="finance.html" className="menu-item active"><i data-lucide="credit-card"></i><span>Finance</span></a>
+      <a href="dashboard.html#view-reports" className="menu-item"><i data-lucide="bar-chart-2"></i><span>Reports</span></a>
+      <a href="dashboard.html#view-marketing" className="menu-item"><i data-lucide="megaphone"></i><span>Marketing</span></a>
+      <a href="dashboard.html#view-settings" className="menu-item"><i data-lucide="settings"></i><span>Settings</span></a>
+    </nav>
+    <button className="sidebar-collapse-btn" id="sidebarCollapseBtn">
+      <i data-lucide="chevron-left" id="sidebarCollapseIcon"></i>
+      <span>Collapse</span>
+    </button>
+    <div className="sidebar-footer" style="display:flex; align-items:center; justify-content:space-between; width:100%;">
+      <div className="user-profile">
+        <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=150&q=80" alt="Avatar" className="avatar">
+        <div className="user-info"><span className="user-name" id="sidebarUserName">Ravi Kumar</span><span className="user-role">Owner & Founder</span></div>
+      </div>
+      <button className="act-btn" id="logoutBtn" title="Log Out" style="border:none; background:transparent; color:var(--text-secondary); cursor:pointer; margin-right:10px;"><i data-lucide="log-out" style="width:16px;height:16px;"></i></button>
+    </div>
+  </aside>
+
+  <!-- Main Wrapper -->
+  <div className="main-wrapper" id="mainWrapper">
+    <header className="top-header">
+      <div className="header-left">
+        <div className="header-search-wrap">
+          <i data-lucide="search" className="search-icon"></i>
+          <input type="text" id="globalSearch" placeholder="Search invoices, transactions, taxes...">
+        </div>
+      </div>
+      <div className="header-right">
+        <div className="business-selector-wrap"><select className="business-select"><option>My Business</option></select></div>
+        <button className="icon-notification-btn" title="Notifications"><i data-lucide="bell"></i><span className="notif-badge"></span></button>
+        <button className="theme-toggle-header-btn" id="themeToggleBtn" title="Toggle Theme">
+          <i data-lucide="moon" className="dark-icon"></i>
+          <i data-lucide="sun" className="light-icon"></i>
+        </button>
+        <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=150&q=80" alt="Avatar" className="avatar avatar-sm">
+      </div>
+    </header>
+
+    <div className="finance-page">
+
+      <!-- Page Header -->
+      <div className="page-header">
+        <div className="page-header-left">
+          <h2 className="font-poppins">Finance Dashboard</h2>
+          <p>Track revenue, expenses, profits, taxes and cash flow with AI-powered financial insights.</p>
+        </div>
+        <div className="page-header-actions">
+          <button className="btn btn-ghost btn-sm" id="exportBtn"><i data-lucide="download" style="width:14px;height:14px;"></i> Export Reports</button>
+          <button className="btn btn-secondary btn-sm" id="createInvoiceBtn"><i data-lucide="file-plus" style="width:14px;height:14px;"></i> Create Invoice</button>
+          <button className="btn btn-primary" id="addExpenseBtn"><i data-lucide="plus" style="width:14px;height:14px;"></i> Add Expense</button>
+        </div>
+      </div>
+
+      <!-- 6 KPI cards (No sparklines or charts) -->
+      <div className="kpi-grid-6-fin mb-6">
+        <div className="card card-kpi">
+          <div className="kpi-header"><span className="kpi-title">Total Revenue</span><div className="kpi-icon-wrap bg-emerald-soft"><i data-lucide="trending-up" className="text-emerald"></i></div></div>
+          <div className="kpi-value text-emerald">₹48,75,000</div>
+          <div className="kpi-footer text-success"><i data-lucide="arrow-up-right" style="width:14px;height:14px;"></i><span>+12.4% vs last Q</span></div>
+        </div>
+        <div className="card card-kpi">
+          <div className="kpi-header"><span className="kpi-title">Net Profit</span><div className="kpi-icon-wrap bg-primary-soft"><i data-lucide="bar-chart-2" className="text-primary"></i></div></div>
+          <div className="kpi-value" style="color:var(--primary);">₹12,45,000</div>
+          <div className="kpi-footer text-success"><i data-lucide="arrow-up-right" style="width:14px;height:14px;"></i><span>+15.2% margins</span></div>
+        </div>
+        <div className="card card-kpi">
+          <div className="kpi-header"><span className="kpi-title">Total Expenses</span><div className="kpi-icon-wrap bg-orange-soft"><i data-lucide="credit-card" className="text-orange"></i></div></div>
+          <div className="kpi-value text-orange">₹36,30,000</div>
+          <div className="kpi-footer text-danger"><span>74.4% ratio</span></div>
+        </div>
+        <div className="card card-kpi">
+          <div className="kpi-header"><span className="kpi-title">Cash Flow</span><div className="kpi-icon-wrap bg-emerald-soft"><i data-lucide="activity" className="text-emerald"></i></div></div>
+          <div className="kpi-value">₹8,75,000</div>
+          <div className="kpi-footer text-success"><span>Reconciled</span></div>
+        </div>
+        <div className="card card-kpi">
+          <div className="kpi-header"><span className="kpi-title">Outstanding Payments</span><div className="kpi-icon-wrap bg-red-soft"><i data-lucide="clock" className="text-danger"></i></div></div>
+          <div className="kpi-value text-danger">₹3,82,000</div>
+          <div className="kpi-footer text-danger"><span>8 invoices unpaid</span></div>
+        </div>
+        <div className="card card-kpi">
+          <div className="kpi-header"><span className="kpi-title">GST Payable</span><div className="kpi-icon-wrap bg-orange-soft"><i data-lucide="file-text" className="text-orange"></i></div></div>
+          <div className="kpi-value">₹1,45,000</div>
+          <div className="kpi-footer text-muted"><span>Tax liability due</span></div>
+        </div>
+      </div>
+
+      <!-- Expense Categories Grid Cards -->
+      <div className="card mb-6">
+        <div className="card-header-flex" style="margin-bottom:14px;">
+          <div><h3 className="card-title font-poppins">Expense Category Balances</h3><p className="card-subtitle">Reconciled operational breakdowns</p></div>
+        </div>
+        <div className="expense-cards-grid" id="expenseCatList">
+          <!-- Injected -->
+        </div>
+      </div>
+
+      <!-- Cash Flow, GST, Budget & Health score Row (Four clean layout columns) -->
+      <div className="finance-grid-4 mb-6">
+        <!-- Cash Flow Tracker -->
+        <div className="card glass-panel">
+          <div className="card-header-flex">
+            <div><h3 className="card-title font-poppins">Cash Flow Section</h3><p className="card-subtitle">Net flows & projections</p></div>
+          </div>
+          <div className="cashflow-flow">
+            <div className="cashflow-item"><span>Money In</span><strong style="color:var(--emerald);">+ ₹48,75,000</strong></div>
+            <div className="cashflow-item"><span>Money Out</span><strong style="color:#ef4444;">- ₹36,30,000</strong></div>
+            <div className="cashflow-item" style="border-top:2px solid var(--border);"><span>Net Cash Flow</span><strong>₹12,45,000</strong></div>
+            <div className="cashflow-item"><span>Expected Cash (30D)</span><strong style="color:var(--primary);">+ ₹8,75,000</strong></div>
+          </div>
+        </div>
+        <!-- GST Summary -->
+        <div className="card glass-panel" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <div className="card-header-flex" style="margin-bottom:12px;">
+              <div><h3 className="card-title font-poppins">GST Tax Summary</h3><p className="card-subtitle">Net tax credits ledger</p></div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <div style="display:flex; justify-content:space-between; font-size:0.8rem;"><span>GST Collected</span><strong>₹4,30,000</strong></div>
+              <div style="display:flex; justify-content:space-between; font-size:0.8rem;"><span>GST Paid</span><strong>₹2,85,000</strong></div>
+              <div style="display:flex; justify-content:space-between; font-size:0.8rem; font-weight:700; border-top:1px dashed var(--border); padding-top:6px; margin-top:4px;"><span>Net GST Due</span><strong style="color:var(--orange);">₹1,45,000</strong></div>
+            </div>
+          </div>
+          <button className="btn btn-secondary w-full flex-center gap-2" id="downloadGstBtn" style="margin-top:14px; font-size:0.75rem;"><i data-lucide="download" style="width:12px;height:12px;"></i> Download GST Report</button>
+        </div>
+        <!-- Budget Utilization Tracker -->
+        <div className="card glass-panel">
+          <div className="card-header-flex">
+            <div><h3 className="card-title font-poppins">Budget Utilization</h3><p className="card-subtitle">Budget caps across divisions</p></div>
+          </div>
+          <div className="budget-track-row">
+            <div className="budget-bar-wrap">
+              <div className="budget-bar-info"><label>Marketing</label><span>₹3,00,000 / ₹4,00,000 (75%)</span></div>
+              <div className="progress-bar-track"><div className="progress-bar-fill green" style="width:75%;"></div></div>
+            </div>
+            <div className="budget-bar-wrap">
+              <div className="budget-bar-info"><label>Procurement</label><span>₹25,00,000 / ₹28,00,000 (89%)</span></div>
+              <div className="progress-bar-track"><div className="progress-bar-fill orange" style="width:89%;"></div></div>
+            </div>
+            <div className="budget-bar-wrap">
+              <div className="budget-bar-info"><label>SaaS Tools</label><span>₹8,30,000 / ₹10,00,000 (83%)</span></div>
+              <div className="progress-bar-track"><div className="progress-bar-fill green" style="width:83%;"></div></div>
+            </div>
+          </div>
+        </div>
+        <!-- Financial Health radial score card -->
+        <div className="card glass-panel health-score-card" style="justify-content:center;">
+          <div className="radial-health">94%</div>
+          <h3 className="font-poppins" style="font-size:0.95rem;font-weight:700;color:var(--text);margin-bottom:2px;">Financial Health</h3>
+          <span className="badge badge-success" style="margin-bottom:12px;">Excellent</span>
+          <p style="font-size:0.78rem;color:var(--text-secondary);line-height:1.4;">Your business is financially healthy. Low risk of cash constraints.</p>
+        </div>
+      </div>
+
+      <!-- Recent Transactions Table -->
+      <div className="card mb-6" style="padding:0;overflow:hidden;">
+        <div style="padding:16px 20px;border-bottom:1px solid var(--border);">
+          <h3 className="font-poppins" style="font-size:0.95rem;font-weight:700;color:var(--text);">Recent Transactions</h3>
+        </div>
+        <div className="table-responsive">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Transaction ID</th>
+                <th>Party / Customer</th>
+                <th>Amount</th>
+                <th>Type</th>
+                <th>Method</th>
+                <th>Status</th>
+                <th>Date</th>
+                <th style="text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="transTbody">
+              <!-- Injected -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- AI Insights + Activity Timeline -->
+      <div className="grid-2-col mb-6">
+        <!-- AI Financial Insights -->
+        <div className="ai-sales-panel">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+            <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#10b981,#059669);display:flex;align-items:center;justify-content:center;color:#fff;font-size:1rem;">✦</div>
+            <div>
+              <h3 className="font-poppins" style="font-size:0.95rem;font-weight:700;color:var(--text);">AI Finance Insights</h3>
+              <p style="font-size:0.75rem;color:var(--text-muted);">Cost auditing recommendations</p>
+            </div>
+            <span style="margin-left:auto;" className="badge badge-success">AI FIN</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;" id="aiInsightsList">
+            <!-- Injected -->
+          </div>
+        </div>
+
+        <!-- Recent Finance Activity Timeline -->
+        <div className="card glass-panel">
+          <div className="card-header-flex">
+            <div><h3 className="card-title font-poppins">Recent Finance Activity</h3><p className="card-subtitle">Timeline logs of accounting alerts</p></div>
+            <span className="badge badge-info">Timeline</span>
+          </div>
+          <div className="activity-timeline-list" id="activityTimeline">
+            <!-- Injected -->
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Log Expense -->
+<div className="modal-overlay" id="expenseModal">
+  <div className="modal-card" style="max-width:500px;">
+    <div className="modal-header">
+      <h3 className="modal-title font-poppins">Log Expense</h3>
+      <button className="modal-close" data-close-modal="expenseModal"><i data-lucide="x"></i></button>
+    </div>
+    <div className="modal-body">
+      <div className="form-group"><label>Payee / Vendor *</label><input type="text" className="form-control" id="newExpPayee" placeholder="e.g. HDFC Bank"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div className="form-group"><label>Amount (₹) *</label><input type="number" className="form-control" id="newExpAmount" placeholder="0"></div>
+        <div className="form-group"><label>Expense Category</label>
+          <select className="form-control" id="newExpCategory">
+            <option>Software</option><option>Salary</option><option>Electricity</option><option>Rent</option><option>Marketing</option><option>Inventory Purchases</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div className="modal-footer">
+      <button className="btn btn-ghost" data-close-modal="expenseModal">Cancel</button>
+      <button className="btn btn-primary" id="saveExpenseBtn"><i data-lucide="check" style="width:14px;height:14px;"></i> Log Expense</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div className="toast-container" id="toastContainer"></div>
+
+<!-- FAB AI assistant shortcut -->
+<a href="ai-assistant.html" className="fab-ai" title="Ask AI Assistant">✦</a>
+
+<script>
+// ── State ──
+let state = {};
+function loadState() {
+  const d = localStorage.getItem("agent_ceo_state");
+  if(d) { try { state = JSON.parse(d); } catch(e) { state = buildDefault(); } }
+  else { state = buildDefault(); saveState(); }
+}
+function saveState() { localStorage.setItem("agent_ceo_state", JSON.stringify(state)); }
+
+function buildDefault() {
+  const today = new Date().toISOString().substring(0,10);
+  const yest  = new Date(Date.now()-86400000).toISOString().substring(0,10);
+  return {
+    products: [], invoices: [], customers: [], chatHistory: [], logs: [],
+    expenses: [
+      { payee: "Office Rent Co.", category: "Rent", amount: 45000, date: today, ref: "TXN-001", status: "Paid", type: "Expense", method: "Bank Transfer" },
+      { payee: "Meta Ads Platform", category: "Marketing", amount: 30000, date: today, ref: "TXN-002", status: "Paid", type: "Expense", method: "Credit Card" },
+      { payee: "Priya Sharma", category: "Invoicing", amount: 14160, date: today, ref: "TXN-003", status: "Paid", type: "Income", method: "UPI" },
+      { payee: "Tata Power", category: "Electricity", amount: 12500, date: yest, ref: "TXN-004", status: "Paid", type: "Expense", method: "UPI" },
+      { payee: "AWS Software", category: "Software", amount: 4800, date: yest, ref: "TXN-005", status: "Paid", type: "Expense", method: "Credit Card" },
+      { payee: "Rajesh Kumar", category: "Invoicing", amount: 28500, date: yest, ref: "TXN-006", status: "Pending", type: "Income", method: "Cheque" },
+    ]
+  };
+}
+
+function formatCurrency(v) { return new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(v); }
+function formatDate(d) { return new Date(d).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}); }
+
+// ── Category Card Data ──
+const categoriesData = [
+  { name: "Salary", amt: 1245000, icon: "users", bg: "bg-primary-soft", txt: "text-primary" },
+  { name: "Rent", amt: 45000, icon: "home", bg: "bg-emerald-soft", txt: "text-emerald" },
+  { name: "Electricity", amt: 12500, icon: "zap", bg: "bg-orange-soft", txt: "text-orange" },
+  { name: "Marketing", amt: 300000, icon: "megaphone", bg: "bg-primary-soft", txt: "text-primary" },
+  { name: "Software", amt: 830000, icon: "code", bg: "bg-emerald-soft", txt: "text-emerald" },
+  { name: "Inventory Purchases", amt: 2500000, icon: "package", bg: "bg-orange-soft", txt: "text-orange" }
+];
+function renderCategories() {
+  document.getElementById("expenseCatList").innerHTML = categoriesData.map(c => `
+    <div className="exp-category-card">
+      <div className="exp-category-icon ${c.bg}"><i data-lucide="${c.icon}" className="${c.txt}" style="width:16px;height:16px;"></i></div>
+      <div className="exp-category-info">
+        <label>${c.name}</label>
+        <strong>${formatCurrency(c.amt)}</strong>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── Render Transactions ──
+function renderTransactions() {
+  const tbody = document.getElementById("transTbody");
+  const statusMap = {
+    Paid: "status-paid",
+    Pending: "status-pending",
+    Overdue: "status-overdue",
+    Cancelled: "status-cancelled",
+    "Partial Payment": "status-partial"
+  };
+
+  tbody.innerHTML = state.expenses.map(t => `
+    <tr>
+      <td><strong style="font-family:monospace;font-size:0.8rem;color:var(--primary);">${t.ref}</strong></td>
+      <td><strong>${t.payee}</strong><span style="font-size:0.7rem;color:var(--text-muted);display:block;">${t.category}</span></td>
+      <td><strong style="font-size:0.82rem;color:${t.type==='Income'?'var(--emerald)':'#ef4444'};">${t.type==='Income'?'+':'-'} ${formatCurrency(t.amount)}</strong></td>
+      <td><span className="badge ${t.type==='Income'?'badge-success':'badge-neutral'}" style="font-size:0.68rem;">${t.type}</span></td>
+      <td><span className="pay-method">${t.method||'UPI'}</span></td>
+      <td><span className="badge ${statusMap[t.status]||'status-pending'}">${t.status}</span></td>
+      <td><span style="font-size:0.78rem;color:var(--text-muted);">${formatDate(t.date)}</span></td>
+      <td>
+        <div className="action-row">
+          <button className="act-btn" title="Download Voucher"><i data-lucide="download"></i></button>
+          <button className="act-btn" title="Delete" onclick="deleteTransaction('${t.ref}')" style="color:#ef4444;"><i data-lucide="trash-2"></i></button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+  lucide.createIcons();
+}
+
+function deleteTransaction(ref) {
+  if(!confirm("Delete this transaction entry?")) return;
+  state.expenses = state.expenses.filter(t => t.ref !== ref);
+  saveState(); renderTransactions();
+  showToast("Entry Removed","Transaction deleted from finance logs.","success");
+}
+
+// ── Log Expense Modal ──
+document.getElementById("addExpenseBtn").addEventListener("click", () => openModal("expenseModal"));
+document.getElementById("createInvoiceBtn").addEventListener("click", () => {
+  window.location.href = "sales.html";
+});
+
+document.getElementById("saveExpenseBtn").addEventListener("click", () => {
+  const payee = document.getElementById("newExpPayee").value.trim();
+  if(!payee) { showToast("Error","Vendor / Payee name is required.","danger"); return; }
+  const amount = +document.getElementById("newExpAmount").value||0;
+  const ref = "TXN-" + String(state.expenses.length + 1).padStart(3, "0");
+  
+  state.expenses.unshift({
+    payee, amount, ref,
+    category: document.getElementById("newExpCategory").value,
+    date: new Date().toISOString().substring(0, 10),
+    status: "Paid", type: "Expense", method: "UPI"
+  });
+  saveState(); renderTransactions();
+  closeModal("expenseModal");
+  showToast("Expense Recorded",`Logged transaction ${ref} for ${payee}.`,"success");
+});
+
+// ── AI Recommendations ──
+const aiRecs = [
+  { icon:"zap", iconBg:"bg-red-soft", iconClass:"text-danger", priority:"urgent", priorityLabel:"COST CAP", text:"Reduce **Electricity expenses** by 12% — seasonal AC consumption is exceeding baseline caps.", sub:"HVAC Audit · High Confidence" },
+  { icon:"clock", iconBg:"bg-orange-soft", iconClass:"text-orange", priority:"high", priorityLabel:"DUE INVOICE", text:"Outstanding invoice of **₹28,500** from Sharma Stores overdue for 21 days.", sub:"Accounts Receivable · Action Recommended" },
+  { icon:"trending-up", iconBg:"bg-emerald-soft", iconClass:"text-emerald", priority:"insight", priorityLabel:"REVENUE", text:"Net operating profit is expected to rise **+15% next month** due to lower baseline vendor charges.", sub:"Profit Forecast" },
+  { icon:"activity", iconBg:"bg-primary-soft", iconClass:"text-primary", priority:"insight", priorityLabel:"CASH FLOW", text:"Cash flow balance remains healthy with positive net buffer cash.", sub:"Stable Ledger Status" }
+];
+function renderAIRecs() {
+  document.getElementById("aiInsightsList").innerHTML = aiRecs.map(r => `
+    <div className="ai-rec-card">
+      <div className="ai-rec-icon ${r.iconBg}"><i data-lucide="${r.icon}" className="${r.iconClass}"></i></div>
+      <div className="ai-rec-body" style="flex:1;">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+          <span className="priority-badge priority-${r.priority}">${r.priorityLabel}</span>
+        </div>
+        <p>${r.text}</p>
+        <small>${r.sub}</small>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── Activity Timeline ──
+const timelineData = [
+  { icon:"plus-circle", color:"#10b981", bg:"rgba(16,185,129,.1)", label:"Expense Added", desc:"Rent expense registered — ₹45,000 paid to Office Rent Co.", time:"Today, 10:22 AM" },
+  { icon:"file-plus", color:"#2563eb", bg:"rgba(37,99,235,.1)", label:"Invoice Generated", desc:"INV-2026-003 pending invoice for Rajesh Kumar — ₹28,500", time:"Today, 09:15 AM" },
+  { icon:"check-circle", color:"#8b5cf6", bg:"rgba(139,92,246,.1)", label:"Payment Received", desc:"₹14,160 invoice payment cleared from Priya Sharma (UPI)", time:"Yesterday" },
+  { icon:"file-text", color:"#f59e0b", bg:"rgba(245,158,11,.1)", label:"Tax Liability Updated", desc:"Quarterly CGST / SGST input tax credits recalculated", time:"July 5, 2026" }
+];
+function renderTimeline() {
+  document.getElementById("activityTimeline").innerHTML = timelineData.map(t => `
+    <div className="timeline-item">
+      <div className="timeline-dot" style="background:${t.bg};">
+        <i data-lucide="${t.icon}" style="color:${t.color};width:13px;height:13px;"></i>
+      </div>
+      <div className="timeline-body">
+        <strong>${t.label}</strong>
+        <p>${t.desc}</p>
+        <time>${t.time}</time>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── Modals ──
+function openModal(id) { document.getElementById(id).classList.add("open"); }
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+document.querySelectorAll("[data-close-modal]").forEach(btn => btn.addEventListener("click", () => closeModal(btn.dataset.closeModal)));
+
+// ── Sidebar collapse ──
+const sidebarCollapseBtn = document.getElementById("sidebarCollapseBtn");
+const sidebar = document.getElementById("sidebar");
+const mainWrap = document.getElementById("mainWrapper");
+if (sidebarCollapseBtn) {
+  if (localStorage.getItem("agent_ceo_sidebar_collapsed") === "true") {
+    sidebar.classList.add("collapsed"); mainWrap.classList.add("expanded");
+    document.getElementById("sidebarCollapseIcon").setAttribute("data-lucide", "chevron-right");
+    lucide.createIcons();
+  }
+  sidebarCollapseBtn.addEventListener("click", () => {
+    sidebar.classList.toggle("collapsed");
+    const collapsed = sidebar.classList.contains("collapsed");
+    mainWrap.classList.toggle("expanded", collapsed);
+    document.getElementById("sidebarCollapseIcon").setAttribute("data-lucide", collapsed ? "chevron-right" : "chevron-left");
+    lucide.createIcons();
+    localStorage.setItem("agent_ceo_sidebar_collapsed", collapsed);
+  });
+}
+
+// ── Logout ──
+document.getElementById("logoutBtn").addEventListener("click", () => {
+  localStorage.removeItem("agent_ceo_active_login");
+  window.location.href = "login.html";
+});
+
+// ── Theme Toggle ──
+document.getElementById("themeToggleBtn").addEventListener("click", () => {
+  const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  localStorage.setItem("agent_ceo_theme", next);
+});
+
+// ── GST Download Simulation ──
+document.getElementById("downloadGstBtn").addEventListener("click", () => {
+  showToast("Download Initialized","Generating corporate input tax ledger report.","info");
+  setTimeout(() => {
+    showToast("Downloaded Successfully","Net GST GSTR-1 sheet saved.","success");
+  }, 1500);
+});
+
+// ── Toast ──
+function showToast(title, message, type = "info") {
+  const c = document.getElementById("toastContainer");
+  const t = document.createElement("div"); t.className = `toast ${type}`;
+  const icons = {success:"check-circle",danger:"alert-circle",info:"info",warning:"alert-triangle"};
+  t.innerHTML = `<div className="toast-icon"><i data-lucide="${icons[type]||'info'}"></i></div><div className="toast-content"><div className="toast-title">${title}</div><div className="toast-message">${message}</div></div><button className="toast-close">&times;</button>`;
+  c.appendChild(t); lucide.createIcons();
+  setTimeout(() => t.classList.add("show"), 10);
+  t.querySelector(".toast-close").addEventListener("click", () => { t.classList.remove("show"); setTimeout(()=>t.remove(),300); });
+  setTimeout(() => { t.classList.remove("show"); setTimeout(()=>t.remove(),300); }, 4500);
+}
+
+// ── Mobile Menu ──
+document.getElementById("mobileMenuBtn").addEventListener("click", () => sidebar.classList.toggle("open"));
+
+// ── Init ──
+loadState();
+const savedTheme = localStorage.getItem("agent_ceo_theme");
+if(savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
+
+renderCategories();
+renderTransactions();
+renderAIRecs();
+renderTimeline();
+lucide.createIcons();
+
+</script>
+</body>
+</html>

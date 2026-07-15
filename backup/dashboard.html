@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <script>
+    if (!localStorage.getItem("agent_ceo_active_login")) {
+      window.location.href = "login.html";
+    }
+    const savedTheme = localStorage.getItem("agent_ceo_theme") || "light";
+    document.documentElement.setAttribute("data-theme", savedTheme);
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Agent CEO AI — Your Business. One AI CEO.</title>
+  <!-- SEO & Icons -->
+  <meta name="description" content="Manage your inventory, sales, customers, and expenses using natural language. The premier AI-powered Business Operating System.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>👔</text></svg>">
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="styles.css?v=1.1">
+  <link rel="stylesheet" href="pages.css">
+  
+  <!-- CDNs -->
+  <!-- Chart.js for data analytics visualization -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Lucide Icons for clean, vector aesthetics -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+  <!-- App Wrapper -->
+  <div className="app-container">
+    
+    <!-- Mobile Header / Hamburger Toggle -->
+    <div className="mobile-nav-bar">
+      <button className="mobile-menu-toggle" id="mobileMenuBtn" aria-label="Toggle Navigation">
+        <i data-lucide="menu"></i>
+      </button>
+      <div className="mobile-logo">
+        <div className="logo-icon">👔</div>
+        <span className="logo-text">Agent CEO</span>
+      </div>
+      <button className="mobile-ai-toggle" id="mobileAiBtn" aria-label="Toggle AI Console">
+        <i data-lucide="sparkles"></i>
+      </button>
+    </div>
+
+    <!-- Sidebar Navigation -->
+    <aside className="sidebar" id="sidebar">
+      <div className="sidebar-brand">
+        <div className="logo">
+          <div className="logo-icon-wrap">
+            <span className="logo-emoji">👔</span>
+          </div>
+          <div className="logo-info">
+            <h1 className="logo-title">Agent CEO</h1>
+            <span className="logo-tagline">Business OS</span>
+          </div>
+        </div>
+      </div>
+      
+      <nav className="sidebar-menu">
+        <div className="menu-label">Operations</div>
+        <a href="#" className="menu-item active" data-tab="overview">
+          <i data-lucide="layout-dashboard"></i>
+          <span>Dashboard</span>
+        </a>
+        <a href="ai-assistant.html" className="menu-item">
+          <i data-lucide="bot"></i>
+          <span>AI Assistant</span>
+          <span className="badge badge-primary font-pulse">LIVE</span>
+        </a>
+        <a href="inventory.html" className="menu-item">
+          <i data-lucide="package"></i>
+          <span>Inventory</span>
+          <span className="badge badge-warning" id="sidebar-inventory-alert" style="display:none;">!</span>
+        </a>
+        <a href="sales.html" className="menu-item">
+          <i data-lucide="receipt"></i>
+          <span>Sales</span>
+        </a>
+        <a href="customers.html" className="menu-item">
+          <i data-lucide="users"></i>
+          <span>Customers</span>
+        </a>
+        <a href="finance.html" className="menu-item">
+          <i data-lucide="credit-card"></i>
+          <span>Finance</span>
+        </a>
+        <a href="#" className="menu-item" data-tab="reports">
+          <i data-lucide="bar-chart-2"></i>
+          <span>Reports</span>
+        </a>
+        <a href="#" className="menu-item" data-tab="marketing">
+          <i data-lucide="megaphone"></i>
+          <span>Marketing</span>
+        </a>
+        <a href="#" className="menu-item" data-tab="settings">
+          <i data-lucide="settings"></i>
+          <span>Settings</span>
+        </a>
+      </nav>
+
+      <button className="sidebar-collapse-btn" id="sidebarCollapseBtn">
+        <i data-lucide="chevron-left" id="sidebarCollapseIcon"></i>
+        <span>Collapse Sidebar</span>
+      </button>
+
+      <div className="sidebar-footer" style="display:flex; align-items:center; justify-content:space-between; width:100%;">
+        <div className="user-profile">
+          <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=150&q=80" alt="Founder avatar" className="avatar">
+          <div className="user-info">
+            <span className="user-name">Ravi Kumar</span>
+            <span className="user-role">Owner & Founder</span>
+          </div>
+        </div>
+        <button className="act-btn" id="logoutBtn" title="Log Out" style="border:none; background:transparent; color:var(--text-secondary); cursor:pointer; margin-right: 10px;"><i data-lucide="log-out" style="width:16px;height:16px;"></i></button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Panel -->
+    <div className="main-wrapper">
+      
+      <!-- Top Navigation Header -->
+      <header className="top-header">
+        <div className="header-left">
+          <!-- Central Search bar -->
+          <div className="header-search-wrap">
+            <i data-lucide="search" className="search-icon"></i>
+            <input type="text" id="globalSearchInput" placeholder="Search invoices, assets, CRM folders, commands...">
+          </div>
+        </div>
+        
+        <div className="header-right">
+          <!-- Business Selector Dropdown -->
+          <div className="business-selector-wrap">
+            <select id="headerBusinessSelector" className="business-select">
+              <option value="Enterprise" id="selectedBusinessName">My Business</option>
+              <option value="Sandbox">Sandbox Environment</option>
+              <option value="Live">Live Channels</option>
+            </select>
+          </div>
+
+          <!-- Notification Bell -->
+          <button className="icon-notification-btn" id="notifBtn" title="Alerts Notifications">
+            <i data-lucide="bell"></i>
+            <span className="notif-badge"></span>
+          </button>
+          
+          <!-- Theme Toggle -->
+          <button className="theme-toggle-header-btn" id="themeToggleBtn" title="Switch Theme">
+            <i data-lucide="moon" className="dark-icon"></i>
+            <i data-lucide="sun" className="light-icon"></i>
+          </button>
+
+          <!-- User profile picture direct anchor -->
+          <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=150&q=80" alt="Avatar user" className="avatar avatar-sm" id="avatarTopHeader">
+        </div>
+      </header>
+
+      <!-- Content Area -->
+      <div className="content-body-split">
+        
+        <!-- Main Dashboard View Container -->
+        <main className="dashboard-viewport" id="dashboard-viewport">
+          
+          <!-- ==================== DASHBOARD VIEW (Central Overview) ==================== -->
+          <section className="tab-view active" id="view-overview">
+              <!-- Welcome greeting + Health score card layout split -->
+            <div className="dashboard-welcome-row mb-6" style="display: grid; grid-template-columns: 1fr 450px; gap: 24px; align-items: start;">
+              <div className="welcome-text-panel">
+                <h2 className="welcome-greeting font-poppins" style="font-size: 1.8rem; font-weight: 700; color: var(--text); margin-bottom: 2px;">Good Morning Ravi 👋</h2>
+                <p className="welcome-tagline" style="color: var(--text-secondary); margin-bottom: 16px; font-size: 0.92rem;">Welcome back to Agent CEO AI.</p>
+                
+                <!-- AI Summary List -->
+                <div className="card glass-panel" style="padding: 16px 20px;">
+                  <h4 style="font-size: 0.72rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 8px;">
+                    <i data-lucide="sparkles" className="text-primary" style="width: 13px; height: 13px;"></i>
+                    AI Executive Summary
+                  </h4>
+                  <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+                    <div style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 600;">
+                      <span style="display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--emerald-soft); color: var(--emerald);">
+                        <i data-lucide="arrow-up-right" style="width: 11px; height: 11px;"></i>
+                      </span>
+                      <span>Sales increased <strong className="text-success">12%</strong></span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 600;">
+                      <span style="display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--emerald-soft); color: var(--emerald);">
+                        <i data-lucide="arrow-down-right" style="width: 11px; height: 11px;"></i>
+                      </span>
+                      <span>Expenses reduced <strong className="text-success">8%</strong></span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 600;">
+                      <span style="display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--emerald-soft); color: var(--emerald);">
+                        <i data-lucide="arrow-up-right" style="width: 11px; height: 11px;"></i>
+                      </span>
+                      <span>Profit increased <strong className="text-success">15%</strong></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Business Health Score circular progress widget -->
+              <div className="card glass-panel" style="padding: 16px 20px;">
+                <div className="health-card-body" style="display: flex; align-items: center; gap: 20px;">
+                  <div className="progress-ring-container" style="position: relative; width: 70px; height: 70px; flex-shrink: 0;">
+                    <svg className="progress-ring" width="70" height="70">
+                      <circle className="progress-ring__background" stroke="var(--border)" stroke-width="5" fill="transparent" r="28" cx="35" cy="35"/>
+                      <circle className="progress-ring__circle" stroke="var(--emerald)" stroke-width="5" fill="transparent" r="28" cx="35" cy="35" stroke-dasharray="176" stroke-dashoffset="14"/> <!-- 92/100 -->
+                    </svg>
+                    <div className="progress-ring-value font-poppins font-bold" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 1.15rem; color: var(--text);">92%</div>
+                  </div>
+                  <div className="health-info-panel">
+                    <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 2px;">
+                      <h4 className="health-title font-poppins" style="font-size: 0.95rem; font-weight: 700; margin: 0; color: var(--text);">Business Health</h4>
+                      <span className="badge badge-success" style="padding: 2px 6px; font-size: 0.65rem;">Excellent</span>
+                    </div>
+                    <p className="health-desc" style="font-size: 0.78rem; color: var(--text-secondary); margin: 0; line-height: 1.35;">
+                      AI Analysis: Today's profit margin is optimal. Operating cash holds strong and supplier safety levels are clear.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- KPI Cards Grid (6 cards) -->
+            <div className="kpi-grid-6 mb-6">
+              <div className="card card-kpi" onclick="switchTab('sales')">
+                <div className="kpi-header">
+                  <span className="kpi-title">Today's Sales</span>
+                  <div className="kpi-icon-wrap bg-primary-soft">
+                    <i data-lucide="trending-up" className="text-primary"></i>
+                  </div>
+                </div>
+                <div className="kpi-value" id="kpi-today-sales">₹24,580</div>
+                <div className="kpi-footer text-success">
+                  <i data-lucide="arrow-up-right" style="width:14px;height:14px;"></i>
+                  <span>+12.4% vs yesterday</span>
+                </div>
+              </div>
+
+              <div className="card card-kpi" onclick="switchTab('sales')">
+                <div className="kpi-header">
+                  <span className="kpi-title">Today's Profit</span>
+                  <div className="kpi-icon-wrap bg-emerald-soft">
+                    <i data-lucide="dollar-sign" className="text-emerald"></i>
+                  </div>
+                </div>
+                <div className="kpi-value" id="kpi-today-profit">₹16,160</div>
+                <div className="kpi-footer text-success">
+                  <i data-lucide="arrow-up-right" style="width:14px;height:14px;"></i>
+                  <span>+15.2% vs average</span>
+                </div>
+              </div>
+
+              <div className="card card-kpi" onclick="switchTab('expenses')">
+                <div className="kpi-header">
+                  <span className="kpi-title">Today's Expenses</span>
+                  <div className="kpi-icon-wrap bg-red-soft">
+                    <i data-lucide="credit-card" className="text-danger"></i>
+                  </div>
+                </div>
+                <div className="kpi-value" id="kpi-today-expenses">₹8,420</div>
+                <div className="kpi-footer text-success">
+                  <i data-lucide="arrow-down-right" style="width:14px;height:14px;"></i>
+                  <span>-8.0% reduced</span>
+                </div>
+              </div>
+
+              <div className="card card-kpi" onclick="switchTab('sales')">
+                <div className="kpi-header">
+                  <span className="kpi-title">Pending Payments</span>
+                  <div className="kpi-icon-wrap bg-orange-soft">
+                    <i data-lucide="clock" className="text-orange"></i>
+                  </div>
+                </div>
+                <div className="kpi-value" id="kpi-pending-payments">₹38,200</div>
+                <div className="kpi-footer text-danger">
+                  <i data-lucide="arrow-down-right" style="width:14px;height:14px;"></i>
+                  <span>Action required</span>
+                </div>
+              </div>
+
+              <div className="card card-kpi" onclick="switchTab('inventory')">
+                <div className="kpi-header">
+                  <span className="kpi-title">Inventory Value</span>
+                  <div className="kpi-icon-wrap bg-emerald-soft">
+                    <i data-lucide="package" className="text-emerald"></i>
+                  </div>
+                </div>
+                <div className="kpi-value" id="kpi-inventory-val">₹2,45,000</div>
+                <div className="kpi-footer text-success">
+                  <i data-lucide="arrow-up-right" style="width:14px;height:14px;"></i>
+                  <span>+0.8% asset growth</span>
+                </div>
+              </div>
+
+              <div className="card card-kpi" onclick="switchTab('inventory')">
+                <div className="kpi-header">
+                  <span className="kpi-title">Low Stock</span>
+                  <div className="kpi-icon-wrap bg-red-soft" id="lowStockIconWrap">
+                    <i data-lucide="alert-triangle" className="text-danger"></i>
+                  </div>
+                </div>
+                <div className="kpi-value" id="kpi-low-stock-count">6 Products</div>
+                <div className="kpi-footer text-danger" id="lowStockLabel">
+                  <span>6 products low</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Analytics Charts Grid (4 Interactive Charts) -->
+            <div className="grid-2-col mb-6">
+              <div className="card glass-panel">
+                <div className="card-header-flex">
+                  <div>
+                    <h3 className="card-title font-poppins">Revenue Overview</h3>
+                    <p className="card-subtitle">Daily invoicing throughput analytics</p>
+                  </div>
+                  <span className="badge badge-primary">Dynamic</span>
+                </div>
+                <div className="chart-container-grid">
+                  <canvas id="salesTrendChart"></canvas>
+                </div>
+              </div>
+
+              <div className="card glass-panel">
+                <div className="card-header-flex">
+                  <div>
+                    <h3 className="card-title font-poppins">Monthly Sales</h3>
+                    <p className="card-subtitle">Operational cash ledger balance sheets</p>
+                  </div>
+                  <span className="badge badge-info">Chart Live</span>
+                </div>
+                <div className="chart-container-grid">
+                  <canvas id="revExpChart"></canvas>
+                </div>
+              </div>
+
+              <div className="card glass-panel">
+                <div className="card-header-flex">
+                  <div>
+                    <h3 className="card-title font-poppins">Expense Breakdown</h3>
+                    <p className="card-subtitle">Operational cost center allocation</p>
+                  </div>
+                  <span className="badge badge-warning">AI Audit</span>
+                </div>
+                <div className="chart-container-grid">
+                  <canvas id="expenseBreakdownChart"></canvas>
+                </div>
+              </div>
+
+              <div className="card glass-panel">
+                <div className="card-header-flex">
+                  <div>
+                    <h3 className="card-title font-poppins">Customer Growth</h3>
+                    <p className="card-subtitle">CRM account acquisition metrics</p>
+                  </div>
+                  <span className="badge badge-info">Reconciled</span>
+                </div>
+                <div className="chart-container-grid">
+                  <canvas id="monthlyGrowthChart"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <!-- Split Section: Recent Transactions (Left) and Top Products (Right) -->
+            <div className="grid-2-col mb-6">
+              
+              <!-- Recent Transactions -->
+              <div className="card glass-panel">
+                <div className="card-header-flex">
+                  <div>
+                    <h3 className="card-title font-poppins">Recent Transactions</h3>
+                    <p className="card-subtitle">Latest invoice invoicing receipts</p>
+                  </div>
+                  <span className="badge badge-primary">Stripe Sync</span>
+                </div>
+                <div className="table-responsive" style="max-height: 280px; overflow-y: auto;">
+                  <table className="data-table" style="font-size: 0.82rem; width: 100%;">
+                    <thead>
+                      <tr>
+                        <th>Invoice</th>
+                        <th>Customer</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                      </tr>
+                    </thead>
+                    <tbody id="dashboard-transactions-tbody">
+                      <!-- Injected dynamically -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Top Products -->
+              <div className="card glass-panel">
+                <div className="card-header-flex">
+                  <div>
+                    <h3 className="card-title font-poppins">Top Products</h3>
+                    <p className="card-subtitle">Best selling inventory units</p>
+                  </div>
+                  <span className="badge badge-success">Top Demand</span>
+                </div>
+                <div id="dashboard-top-products-list" style="display: flex; flex-direction: column; gap: 14px; padding-top: 6px;">
+                  <!-- Injected dynamically -->
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Split Section: AI Insights (Left) and Recent Activity Timeline (Right) -->
+            <div className="grid-2-col mb-6">
+              
+              <!-- AI Insights Panel -->
+              <div className="card">
+                <div className="card-header-flex">
+                  <div>
+                    <h3 className="card-title font-poppins"><i data-lucide="sparkles" className="text-primary font-pulse" style="width:16px;height:16px;display:inline-block;margin-right:6px;vertical-align:middle;"></i> AI Insights</h3>
+                    <p className="card-subtitle">Automated recommendations and safety alerts</p>
+                  </div>
+                  <button className="btn btn-ghost btn-sm" id="btnRefreshInsights" title="Force AI Audit"><i data-lucide="rotate-cw" style="width:14px;height:14px;"></i></button>
+                </div>
+                <ul className="ai-insights-list" id="insightsList">
+                  <!-- Injected dynamically -->
+                </ul>
+              </div>
+
+              <!-- Recent Activity Timeline -->
+              <div className="card">
+                <div className="card-header-flex">
+                  <div>
+                    <h3 className="card-title font-poppins">Recent Activity</h3>
+                    <p className="card-subtitle">Timestamps of operations logs journal</p>
+                  </div>
+                </div>
+                <div className="activity-timeline" id="activityTimeline">
+                  <!-- Injected dynamically -->
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Quick Actions section -->
+            <div className="card mb-6">
+              <div className="card-header-flex">
+                <div>
+                  <h3 className="card-title font-poppins">Quick Actions</h3>
+                  <p className="card-subtitle">Instantly file operational data or view summaries</p>
+                </div>
+              </div>
+              <div className="quick-actions-grid">
+                <button className="action-card" id="qaRecordSale">
+                  <div className="action-icon bg-primary-soft"><i data-lucide="dollar-sign" className="text-primary"></i></div>
+                  <span className="action-label">+ Record Sale</span>
+                </button>
+                <button className="action-card" id="qaGenInvoice">
+                  <div className="action-icon bg-emerald-soft"><i data-lucide="file-text" className="text-emerald"></i></div>
+                  <span className="action-label">+ Generate Invoice</span>
+                </button>
+                <button className="action-card" id="qaAddCustomer">
+                  <div className="action-icon bg-primary-soft"><i data-lucide="user-plus" className="text-primary"></i></div>
+                  <span className="action-label">+ Add Customer</span>
+                </button>
+                <button className="action-card" id="qaAddProduct">
+                  <div className="action-icon bg-orange-soft"><i data-lucide="package" className="text-orange"></i></div>
+                  <span className="action-label">+ Add Product</span>
+                </button>
+                <button className="action-card" id="qaLogExpense">
+                  <div className="action-icon bg-red-soft"><i data-lucide="credit-card" className="text-danger"></i></div>
+                  <span className="action-label">+ Record Expense</span>
+                </button>
+                <button className="action-card" id="qaViewReports">
+                  <div className="action-icon bg-secondary-soft"><i data-lucide="bar-chart-2" className="text-muted"></i></div>
+                  <span className="action-label">View Reports</span>
+                </button>
+              </div>
+            </div>
+
+          </section>
+
+          <!-- ==================== INVENTORY VIEW ==================== -->
+          <section className="tab-view" id="view-inventory">
+            <div className="card-header-actions mb-4">
+              <div className="search-box-wrap">
+                <i data-lucide="search" className="search-icon"></i>
+                <input type="text" className="input-search" id="inventorySearch" placeholder="Search inventory by name, SKU, category...">
+              </div>
+              <div className="actions-flex">
+                <button className="btn btn-secondary flex-center gap-2" id="filterLowStockBtn">
+                  <i data-lucide="filter" style="width:16px;height:16px;"></i>
+                  <span>Show Low Stock</span>
+                </button>
+                <button className="btn btn-primary flex-center gap-2" id="addInventoryItemBtn">
+                  <i data-lucide="plus" style="width:16px;height:16px;"></i>
+                  <span>Add Product</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="card">
+              <div className="table-responsive">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Product Name</th>
+                      <th>SKU</th>
+                      <th>Category</th>
+                      <th>Stock Status</th>
+                      <th>Quantity</th>
+                      <th>Unit Cost</th>
+                      <th>Retail Price</th>
+                      <th style="text-align:right;">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="inventory-tbody">
+                    <!-- Injected dynamically -->
+                  </tbody>
+                </table>
+              </div>
+              <div className="empty-state-wrap" id="inventory-empty-state" style="display:none;">
+                <div className="empty-icon"><i data-lucide="package-search"></i></div>
+                <h4 className="empty-title">No products found</h4>
+                <p className="empty-desc">Try resetting your filters or add a new stock item.</p>
+                <button className="btn btn-primary btn-sm" id="resetInventorySearch">Reset Filter</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== SALES VIEW ==================== -->
+          <section className="tab-view" id="view-sales">
+            <div className="card-header-actions mb-4">
+              <div className="search-box-wrap">
+                <i data-lucide="search" className="search-icon"></i>
+                <input type="text" className="input-search" id="salesSearch" placeholder="Search invoices by client name, reference...">
+              </div>
+              <div className="actions-flex">
+                <button className="btn btn-secondary flex-center gap-2" id="filterOverdueInvoicesBtn">
+                  <i data-lucide="alert-circle" style="width:16px;height:16px;"></i>
+                  <span>Show Overdue</span>
+                </button>
+                <button className="btn btn-primary flex-center gap-2" id="createInvoiceBtn">
+                  <i data-lucide="file-plus" style="width:16px;height:16px;"></i>
+                  <span>Create Invoice</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="card">
+              <div className="table-responsive">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Invoice ID</th>
+                      <th>Customer Name</th>
+                      <th>Issue Date</th>
+                      <th>Due Date</th>
+                      <th>Amount</th>
+                      <th>Status</th>
+                      <th style="text-align:right;">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sales-tbody">
+                    <!-- Injected dynamically -->
+                  </tbody>
+                </table>
+              </div>
+              <div className="empty-state-wrap" id="sales-empty-state" style="display:none;">
+                <div className="empty-icon"><i data-lucide="file-text"></i></div>
+                <h4 className="empty-title">No sales data found</h4>
+                <p className="empty-desc">Record a transaction or build a new client invoice.</p>
+                <button className="btn btn-primary btn-sm" id="resetSalesSearch">Reset Search</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== CUSTOMERS VIEW ==================== -->
+          <section className="tab-view" id="view-customers">
+            <div className="card-header-actions mb-4">
+              <div className="search-box-wrap">
+                <i data-lucide="search" className="search-icon"></i>
+                <input type="text" className="input-search" id="customersSearch" placeholder="Search customer directory...">
+              </div>
+              <button className="btn btn-primary flex-center gap-2" id="addCustomerBtn">
+                <i data-lucide="user-plus" style="width:16px;height:16px;"></i>
+                <span>Add Customer</span>
+              </button>
+            </div>
+
+            <div className="card">
+              <div className="table-responsive">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Client Info</th>
+                      <th>Company</th>
+                      <th>Email</th>
+                      <th>Phone</th>
+                      <th>Lead Status</th>
+                      <th>Lifetime Value</th>
+                      <th style="text-align:right;">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="customers-tbody">
+                    <!-- Injected dynamically -->
+                  </tbody>
+                </table>
+              </div>
+              <div className="empty-state-wrap" id="customers-empty-state" style="display:none;">
+                <div className="empty-icon"><i data-lucide="users"></i></div>
+                <h4 className="empty-title">No customer files matched</h4>
+                <p className="empty-desc">Create client cards to store invoicing details.</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== FINANCE (EXPENSES) VIEW ==================== -->
+          <section className="tab-view" id="view-expenses">
+            <div className="card-header-actions mb-4">
+              <div className="search-box-wrap">
+                <i data-lucide="search" className="search-icon"></i>
+                <input type="text" className="input-search" id="expensesSearch" placeholder="Search expenses by payee or vendor...">
+              </div>
+              <button className="btn btn-primary flex-center gap-2" id="logExpenseBtn">
+                <i data-lucide="plus" style="width:16px;height:16px;"></i>
+                <span>Log Expense</span>
+              </button>
+            </div>
+
+            <div className="card">
+              <div className="table-responsive">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Expense Category</th>
+                      <th>Payee / Vendor</th>
+                      <th>Date Logged</th>
+                      <th>Reference ID</th>
+                      <th>Amount</th>
+                      <th>Receipt Status</th>
+                      <th style="text-align:right;">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="expenses-tbody">
+                    <!-- Injected dynamically -->
+                  </tbody>
+                </table>
+              </div>
+              <div className="empty-state-wrap" id="expenses-empty-state" style="display:none;">
+                <div className="empty-icon"><i data-lucide="receipt"></i></div>
+                <h4 className="empty-title">No expenses tracked</h4>
+                <p className="empty-desc">Log vendor bills to calculate margins.</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== REPORTS VIEW ==================== -->
+          <section className="tab-view" id="view-reports">
+            <div className="grid-2-col mb-6">
+              
+              <!-- Report builder form -->
+              <div className="card">
+                <div className="card-header-flex" style="margin-bottom:16px;">
+                  <div>
+                    <h3 className="card-title font-poppins">Report Studio</h3>
+                    <p className="card-subtitle">Generate dynamic business sheets & audits</p>
+                  </div>
+                  <i data-lucide="pie-chart" className="text-primary"></i>
+                </div>
+                <div className="form-group">
+                  <label>Report Type</label>
+                  <select className="form-control" id="reportTypeSelect">
+                    <option value="Profit & Loss Statement">Profit & Loss Statement</option>
+                    <option value="GST Input Tax Credits (GSTR-1)">GST Input Tax Credits (GSTR-1)</option>
+                    <option value="Demand Safety-Stock Restocking">Demand Safety-Stock Restocking</option>
+                    <option value="Customer Retention & LTV Risk Index">Customer Retention & LTV Risk Index</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Date Duration</label>
+                  <select className="form-control" id="reportDurationSelect">
+                    <option>Last 30 Days</option>
+                    <option>Quarter 2 (FY 2026)</option>
+                    <option>Year-to-Date (YTD)</option>
+                  </select>
+                </div>
+                <button className="btn btn-primary w-full mt-4" id="generateReportBtn">
+                  <i data-lucide="plus-circle" style="width:14px;height:14px;margin-right:6px;"></i>
+                  Generate Audit PDF
+                </button>
+              </div>
+
+              <!-- Downloads directory -->
+              <div className="card">
+                <div className="card-header-flex" style="margin-bottom:16px;">
+                  <div>
+                    <h3 className="card-title font-poppins">Compiled Statements</h3>
+                    <p className="card-subtitle">Audit logs ready for download</p>
+                  </div>
+                  <span className="badge badge-success">4 Logs</span>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:12px;">
+                  <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 14px; border-radius:10px; background:var(--background); border:1px solid var(--border);">
+                    <div style="display:flex; align-items:center; gap:10px;">
+                      <i data-lucide="file-text" className="text-primary" style="width:16px;height:16px;"></i>
+                      <div><strong style="font-size:0.8rem; display:block;">Q2 Profit Reconciliations</strong><span style="font-size:0.7rem; color:var(--text-muted);">PDF · 1.2 MB</span></div>
+                    </div>
+                    <button className="btn btn-ghost btn-sm btn-download-report" style="padding:6px 10px;"><i data-lucide="download" style="width:12px;height:12px;"></i></button>
+                  </div>
+                  <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 14px; border-radius:10px; background:var(--background); border:1px solid var(--border);">
+                    <div style="display:flex; align-items:center; gap:10px;">
+                      <i data-lucide="table" className="text-emerald" style="width:16px;height:16px;"></i>
+                      <div><strong style="font-size:0.8rem; display:block;">GST GSTR-1 Ledger Sheet</strong><span style="font-size:0.7rem; color:var(--text-muted);">XLSX · 850 KB</span></div>
+                    </div>
+                    <button className="btn btn-ghost btn-sm btn-download-report" style="padding:6px 10px;"><i data-lucide="download" style="width:12px;height:12px;"></i></button>
+                  </div>
+                  <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 14px; border-radius:10px; background:var(--background); border:1px solid var(--border);">
+                    <div style="display:flex; align-items:center; gap:10px;">
+                      <i data-lucide="package" className="text-orange" style="width:16px;height:16px;"></i>
+                      <div><strong style="font-size:0.8rem; display:block;">Safety Stock Projections</strong><span style="font-size:0.7rem; color:var(--text-muted);">CSV · 2.1 MB</span></div>
+                    </div>
+                    <button className="btn btn-ghost btn-sm btn-download-report" style="padding:6px 10px;"><i data-lucide="download" style="width:12px;height:12px;"></i></button>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </section>
+
+          <!-- ==================== SETTINGS VIEW ==================== -->
+          <section className="tab-view" id="view-settings">
+            <div className="grid-2-col mb-6">
+              
+              <!-- Company Settings profile -->
+              <div className="card">
+                <h3 className="card-title font-poppins mb-4">Business OS Profile</h3>
+                <div className="form-group">
+                  <label>Founder / Owner Name</label>
+                  <input type="text" id="settingsOwnerName" className="form-control" value="Ravi Kumar">
+                </div>
+                <div className="form-group">
+                  <label>Business Name</label>
+                  <input type="text" id="settingsBusinessName" className="form-control" value="My Business">
+                </div>
+                <div className="form-group">
+                  <label>GSTIN Tax ID</label>
+                  <input type="text" className="form-control" value="27AAAAA0000A1Z5" placeholder="GSTIN tax code">
+                </div>
+                <div className="form-group">
+                  <label>System Currency</label>
+                  <select className="form-control"><option>Indian Rupee (₹)</option><option>US Dollar ($)</option></select>
+                </div>
+              </div>
+
+              <!-- AI co-pilot rules -->
+              <div className="card" style="display:flex; flex-direction:column; justify-content:space-between;">
+                <div>
+                  <h3 className="card-title font-poppins mb-4">AI CEO Copilot Rules</h3>
+                  <div className="form-group" style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:12px;">
+                    <div><strong>Autopilot Mode</strong><p style="font-size:0.73rem; color:var(--text-secondary); margin:0;">Allow AI CEO to automatically draft reorders & invoice clients.</p></div>
+                    <input type="checkbox" checked style="width:40px; height:20px; cursor:pointer;" />
+                  </div>
+                  <div className="form-group" style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:12px;">
+                    <div><strong>Safety Reorder Threshold</strong><p style="font-size:0.73rem; color:var(--text-secondary); margin:0;">Notify to purchase stock when items drop below threshold.</p></div>
+                    <select className="form-control" style="width:100px; height:32px; font-size:0.75rem;"><option>15% Stock</option><option>10% Stock</option><option>25% Stock</option></select>
+                  </div>
+                  <div className="form-group" style="display:flex; justify-content:space-between; align-items:center;">
+                    <div><strong>Sync notifications</strong><p style="font-size:0.73rem; color:var(--text-secondary); margin:0;">Send daily PDF audit snapshots automatically to connected accounts.</p></div>
+                    <select className="form-control" style="width:100px; height:32px; font-size:0.75rem;"><option>WhatsApp</option><option>Email</option><option>None</option></select>
+                  </div>
+                </div>
+                <button className="btn btn-primary w-full mt-6" id="saveSettingsBtn">Save Configurations</button>
+              </div>
+
+            </div>
+          </section>
+
+          <!-- ==================== MARKETING VIEW ==================== -->
+          <section className="tab-view" id="view-marketing">
+            <div className="grid-2-col mb-6">
+              
+              <!-- Content Generator -->
+              <div className="card">
+                <div className="card-header-flex" style="margin-bottom:16px;">
+                  <div>
+                    <h3 className="card-title font-poppins">AI Content Copywriter</h3>
+                    <p className="card-subtitle">Generate high-converting marketing campaigns</p>
+                  </div>
+                  <i data-lucide="megaphone" className="text-primary"></i>
+                </div>
+                <div className="form-group">
+                  <label>Campaign Core Subject</label>
+                  <input type="text" className="form-control" id="marketingSubject" value="Promote 10% discount on Basmati Rice for local wholesale retail shops" placeholder="What are you promoting?">
+                </div>
+                <div className="form-group">
+                  <label>Channel Target Format</label>
+                  <select className="form-control" id="marketingChannel">
+                    <option value="whatsapp">WhatsApp Broadcast Blast</option>
+                    <option value="email">Corporate Newsletter Email</option>
+                    <option value="meta">Meta Ads Pitch Copy</option>
+                  </select>
+                </div>
+                <button className="btn btn-secondary w-full mb-4" id="generateMarketingBtn">Generate AI Pitch</button>
+                
+                <label style="font-size:0.7rem; text-transform:uppercase; color:var(--text-muted); font-weight:700; display:block; margin-bottom:6px;">Draft Output Preview</label>
+                <div className="card glass-panel" style="padding:14px; font-size:0.82rem; line-height:1.4; color:var(--text-secondary);" id="marketingOutput">
+                  Draft pitch copy will write here. Click "Generate AI Pitch" to trigger.
+                </div>
+                <button className="btn btn-primary w-full mt-4" id="broadcastCampaignBtn">Queue & Broadcast Campaign</button>
+              </div>
+
+              <!-- Active Campaigns -->
+              <div className="card">
+                <div className="card-header-flex" style="margin-bottom:16px;">
+                  <div>
+                    <h3 className="card-title font-poppins">Active Campaigns</h3>
+                    <p className="card-subtitle">Timeline logs of current marketing campaigns</p>
+                  </div>
+                  <span className="badge badge-success">Active</span>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:12px;">
+                  <div style="padding:14px; border:1px solid var(--border); border-radius:10px; background:var(--background);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                      <strong style="font-size:0.83rem;">Basmati Rice Restock Blast</strong>
+                      <span className="badge badge-success" style="font-size:0.65rem;">WhatsApp</span>
+                    </div>
+                    <p style="font-size:0.78rem; color:var(--text-secondary); margin:0;">Sent to 280 corporate buyer contacts. 94% read receipts logged.</p>
+                  </div>
+                  <div style="padding:14px; border:1px solid var(--border); border-radius:10px; background:var(--background);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                      <strong style="font-size:0.83rem;">Q2 Retention Email Coupon</strong>
+                      <span className="badge badge-primary" style="font-size:0.65rem;">Corporate Email</span>
+                    </div>
+                    <p style="font-size:0.78rem; color:var(--text-secondary); margin:0;">Dispatched free-shipping code FREESHIP. 68% clickthrough rate.</p>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </section>
+
+          <!-- ==================== AI ASSISTANT VIEW ==================== -->
+          <section className="tab-view" id="view-ai-assistant-tab">
+            <div className="card card-full-chat">
+              <div className="chat-full-header">
+                <div className="flex-center gap-3">
+                  <span className="logo-emoji size-lg font-pulse">👔</span>
+                  <div>
+                    <h3 className="card-title font-poppins">Agent CEO AI Workspace</h3>
+                    <p className="card-subtitle">Continuous background processing active</p>
+                  </div>
+                </div>
+                <button className="btn btn-ghost btn-sm text-danger" id="clearChatHistoryTabBtn">Clear Session</button>
+              </div>
+              
+              <div className="chat-messages-container" id="tabChatMessages">
+                <!-- Messages duplicated/mirrored -->
+              </div>
+              
+              <div className="chat-presets-grid" id="tabChatPresets">
+                <!-- Prompts loaded dynamically -->
+              </div>
+              
+              <div className="chat-input-wrapper">
+                <form id="tabChatForm" className="chat-form">
+                  <input type="text" id="tabChatInput" placeholder="Command your business (e.g. 'Add 20 monitors', 'Log $120 cloud expense')..." autocomplete="off">
+                  <button type="submit" className="btn btn-primary btn-icon" aria-label="Send message">
+                    <i data-lucide="arrow-up" style="width:20px;height:20px;"></i>
+                  </button>
+                </form>
+              </div>
+            </div>
+          </section>
+
+        </main>
+
+        <!-- Right Side AI Command Center Panel (Sticky panel for Desktop Co-pilot view) -->
+        <aside className="ai-copilot-panel collapsed" id="aiCopilotPanel">
+          <div className="copilot-header">
+            <div className="copilot-title-flex">
+              <div className="ai-spark-ring">
+                <i data-lucide="sparkles" className="text-primary font-pulse"></i>
+              </div>
+              <div>
+                <h3 className="copilot-title font-poppins">AI CEO Co-pilot</h3>
+                <span className="copilot-subtitle">Direct business assistant</span>
+              </div>
+            </div>
+            <button className="copilot-close-btn" id="closeCopilotBtn" aria-label="Minimize AI panel">
+              <i data-lucide="x"></i>
+            </button>
+          </div>
+
+          <div className="copilot-body">
+            <div className="welcome-ai-bubble">
+              <p className="welcome-text">
+                I am your automated Chief Executive. I supervise inventory levels, track client invoicing schedules, register cash flows, and summarize company health.
+              </p>
+              <span className="welcome-action-tip">Select or type a business instruction below:</span>
+            </div>
+
+            <!-- Messages Window -->
+            <div className="messages-scroll-area" id="copilotMessages">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+
+          <!-- Quick prompts suggestions -->
+          <div className="copilot-suggested-prompts">
+            <span className="suggest-label">Suggested Directives</span>
+            <div className="suggest-grid" id="copilotSuggestions">
+              <!-- Prompt buttons -->
+            </div>
+          </div>
+
+          <div className="copilot-footer">
+            <form id="copilotChatForm" className="copilot-chat-form">
+              <input type="text" id="copilotChatInput" placeholder="Say: 'Create invoice', 'Log expense', 'Status'..." autocomplete="off">
+              <button type="submit" className="btn btn-primary btn-icon-small" aria-label="Execute directive">
+                <i data-lucide="arrow-up" style="width:16px;height:16px;"></i>
+              </button>
+            </form>
+          </div>
+        </aside>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- FLOATING AI ASSISTANT TRIGGER BUTTON -->
+  <button className="floating-ai-trigger" id="floatingAiBtn" title="Ask Agent CEO Co-pilot">
+    <i data-lucide="sparkles" className="font-pulse"></i>
+    <span>Ask Agent CEO</span>
+  </button>
+
+  <!-- TOASTS CONTAINER (For premium user notifications) -->
+  <div className="toast-container" id="toastContainer"></div>
+
+  <!-- ==================== MODALS & DIALOGS ==================== -->
+
+  <!-- 1. ADD/EDIT PRODUCT MODAL -->
+  <div className="modal-overlay" id="productModal">
+    <div className="modal-card">
+      <div className="modal-header">
+        <h3 className="modal-title font-poppins" id="productModalTitle">Add New Product</h3>
+        <button className="modal-close-btn" data-close-modal="productModal">&times;</button>
+      </div>
+      <form id="productForm">
+        <div className="modal-body">
+          <input type="hidden" id="product-index-edit">
+          <div className="form-group">
+            <label for="prod-name">Product Name *</label>
+            <input type="text" id="prod-name" className="form-control" required placeholder="e.g. Premium Basmati Rice">
+          </div>
+          <div className="form-grid-2">
+            <div className="form-group">
+              <label for="prod-sku">SKU Code *</label>
+              <input type="text" id="prod-sku" className="form-control" required placeholder="e.g. RIC-BAS-01">
+            </div>
+            <div className="form-group">
+              <label for="prod-category">Category *</label>
+              <select id="prod-category" className="form-control" required>
+                <option value="Groceries">Groceries</option>
+                <option value="Electronics">Electronics</option>
+                <option value="Office Supplies">Office Supplies</option>
+                <option value="Furniture">Furniture</option>
+                <option value="Services">Services</option>
+              </select>
+            </div>
+          </div>
+          <div className="form-grid-3">
+            <div className="form-group">
+              <label for="prod-quantity">Quantity *</label>
+              <input type="number" id="prod-quantity" className="form-control" min="0" required value="10">
+            </div>
+            <div className="form-group">
+              <label for="prod-cost">Unit Cost ($) *</label>
+              <input type="number" id="prod-cost" className="form-control" min="0.01" step="0.01" required placeholder="12.00">
+            </div>
+            <div className="form-group">
+              <label for="prod-price">Retail Price ($) *</label>
+              <input type="number" id="prod-price" className="form-control" min="0.01" step="0.01" required placeholder="18.00">
+            </div>
+          </div>
+        </div>
+        <div className="modal-footer">
+          <button type="button" className="btn btn-ghost" data-close-modal="productModal">Cancel</button>
+          <button type="submit" className="btn btn-primary">Save Product</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. CREATE INVOICE MODAL -->
+  <div className="modal-overlay" id="invoiceModal">
+    <div className="modal-card modal-lg">
+      <div className="modal-header">
+        <h3 className="modal-title font-poppins">Generate Client Invoice</h3>
+        <button className="modal-close-btn" data-close-modal="invoiceModal">&times;</button>
+      </div>
+      <form id="invoiceForm">
+        <div className="modal-body">
+          <div className="invoice-modal-layout">
+            <div className="invoice-fields">
+              <div className="form-group">
+                <label for="inv-customer">Select Customer *</label>
+                <select id="inv-customer" className="form-control" required>
+                  <!-- Populated dynamically -->
+                </select>
+              </div>
+              <div className="form-grid-2">
+                <div className="form-group">
+                  <label for="inv-date">Invoice Date</label>
+                  <input type="date" id="inv-date" className="form-control" required>
+                </div>
+                <div className="form-group">
+                  <label for="inv-due">Due Date</label>
+                  <input type="date" id="inv-due" className="form-control" required>
+                </div>
+              </div>
+              <div className="form-group">
+                <label for="inv-item">Line Item / Product *</label>
+                <select id="inv-item" className="form-control" required>
+                  <!-- Populated dynamically from inventory -->
+                </select>
+              </div>
+              <div className="form-grid-2">
+                <div className="form-group">
+                  <label for="inv-qty">Quantity</label>
+                  <input type="number" id="inv-qty" className="form-control" min="1" value="1" required>
+                </div>
+                <div className="form-group">
+                  <label for="inv-rate">Unit Rate ($)</label>
+                  <input type="number" id="inv-rate" className="form-control" min="0" step="0.01" required>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Live Premium Preview Card inside Modal (Invoice Template) -->
+            <div className="invoice-preview-card">
+              <div className="preview-header">
+                <div className="preview-brand">
+                  <span className="preview-logo">👔</span>
+                  <div>
+                    <h5 className="preview-brand-title">Agent CEO AI</h5>
+                    <span className="preview-brand-desc">Business Operating System</span>
+                  </div>
+                </div>
+                <span className="preview-inv-number" id="preview-invoice-num">INV-2026-001</span>
+              </div>
+              <hr className="preview-divider">
+              <div className="preview-bill-info">
+                <div>
+                  <span className="preview-label">Billed To:</span>
+                  <div className="preview-client-name" id="preview-client">Acme Corporation</div>
+                </div>
+                <div style="text-align: right;">
+                  <span className="preview-label">Due Date:</span>
+                  <div className="preview-due-date" id="preview-due">Jul 21, 2026</div>
+                </div>
+              </div>
+              <div className="preview-item-table">
+                <div className="preview-table-header">
+                  <span>Description</span>
+                  <span style="text-align: right;">Total</span>
+                </div>
+                <div className="preview-table-row">
+                  <span id="preview-item-name">Premium Basmati Rice (Qty: 1)</span>
+                  <span style="text-align: right;" id="preview-total">$18.00</span>
+                </div>
+              </div>
+              <div className="preview-total-row">
+                <span>Grand Total:</span>
+                <span className="preview-grand-total" id="preview-grand-total">$18.00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div className="modal-footer">
+          <button type="button" className="btn btn-ghost" data-close-modal="invoiceModal">Cancel</button>
+          <button type="submit" className="btn btn-primary flex-center gap-2">
+            <i data-lucide="send" style="width:16px;height:16px;"></i>
+            <span>Send & Finalise</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. LOG EXPENSE MODAL -->
+  <div className="modal-overlay" id="expenseModal">
+    <div className="modal-card">
+      <div className="modal-header">
+        <h3 className="modal-title font-poppins">Log Operating Expense</h3>
+        <button className="modal-close-btn" data-close-modal="expenseModal">&times;</button>
+      </div>
+      <form id="expenseForm">
+        <div className="modal-body">
+          <div className="form-group">
+            <label for="exp-category">Expense Category *</label>
+            <select id="exp-category" className="form-control" required>
+              <option value="Software SaaS">Software & SaaS Subscriptions</option>
+              <option value="Marketing">Marketing & Advertising</option>
+              <option value="Inventory Procurement">Inventory Procurement</option>
+              <option value="Rent & Facilities">Rent & Facilities</option>
+              <option value="Salaries & Contractors">Salaries & Contractors</option>
+              <option value="Travel & Meals">Travel & Meals</option>
+            </select>
+          </div>
+          <div className="form-group">
+            <label for="exp-payee">Payee / Merchant Name *</label>
+            <input type="text" id="exp-payee" className="form-control" required placeholder="e.g. AWS Cloud Services">
+          </div>
+          <div className="form-grid-2">
+            <div className="form-group">
+              <label for="exp-amount">Amount ($) *</label>
+              <input type="number" id="exp-amount" className="form-control" min="0.01" step="0.01" required placeholder="124.50">
+            </div>
+            <div className="form-group">
+              <label for="exp-date">Date Paid *</label>
+              <input type="date" id="exp-date" className="form-control" required>
+            </div>
+          </div>
+          <!-- Premium Receipt Simulator -->
+          <div className="form-group">
+            <label>Receipt Upload (Simulated AI Extract)</label>
+            <div className="receipt-upload-box" id="receiptUploadBox">
+              <i data-lucide="cloud-lightning" className="upload-icon text-primary font-pulse"></i>
+              <div className="upload-text">Drag receipt image or click to choose file</div>
+              <div className="upload-sub">AI will auto-extract payee, items, and tax info</div>
+              <input type="file" id="receiptFileInput" style="display:none;" accept="image/*,application/pdf">
+            </div>
+            <div className="receipt-success-badge" id="receiptSuccessBadge" style="display:none;">
+              <i data-lucide="check-circle" className="text-success" style="width:16px;height:16px;"></i>
+              <span>Receipt file "invoice_aws_9312.pdf" loaded (AI Verified Match)</span>
+            </div>
+          </div>
+        </div>
+        <div className="modal-footer">
+          <button type="button" className="btn btn-ghost" data-close-modal="expenseModal">Cancel</button>
+          <button type="submit" className="btn btn-primary">File Expense</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. ADD CUSTOMER MODAL -->
+  <div className="modal-overlay" id="customerModal">
+    <div className="modal-card">
+      <div className="modal-header">
+        <h3 className="modal-title font-poppins">Add CRM Contact</h3>
+        <button className="modal-close-btn" data-close-modal="customerModal">&times;</button>
+      </div>
+      <form id="customerForm">
+        <div className="modal-body">
+          <div className="form-grid-2">
+            <div className="form-group">
+              <label for="cust-name">Full Name *</label>
+              <input type="text" id="cust-name" className="form-control" required placeholder="Ravi Kumar">
+            </div>
+            <div className="form-group">
+              <label for="cust-company">Company Name</label>
+              <input type="text" id="cust-company" className="form-control" placeholder="Acme Corp">
+            </div>
+          </div>
+          <div className="form-grid-2">
+            <div className="form-group">
+              <label for="cust-email">Email Address *</label>
+              <input type="email" id="cust-email" className="form-control" required placeholder="ravi@example.com">
+            </div>
+            <div className="form-group">
+              <label for="cust-phone">Phone Number</label>
+              <input type="tel" id="cust-phone" className="form-control" placeholder="+1 (555) 019-2834">
+            </div>
+          </div>
+          <div className="form-group">
+            <label for="cust-status">CRM Lead Status</label>
+            <select id="cust-status" className="form-control">
+              <option value="Active Customer">Active Customer</option>
+              <option value="Negotiation">Negotiation</option>
+              <option value="Lead Qualified">Lead Qualified</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+          </div>
+        </div>
+        <div className="modal-footer">
+          <button type="button" className="btn btn-ghost" data-close-modal="customerModal">Cancel</button>
+          <button type="submit" className="btn btn-primary">Create Profile</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Master App Controller Logic -->
+  <script src="app.js?v=1.3"></script>
+</body>
+</html>

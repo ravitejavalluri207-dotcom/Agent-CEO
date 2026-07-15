@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign Up — Agent CEO AI</title>
+  <!-- SEO & Icons -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>👔</text></svg>">
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="auth.css">
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+  <!-- Floating Theme Switcher -->
+  <div className="auth-theme-wrap">
+    <button className="theme-toggle-btn" id="themeToggleBtn" title="Switch Theme">
+      <i data-lucide="moon" className="dark-icon"></i>
+      <i data-lucide="sun" className="light-icon"></i>
+    </button>
+  </div>
+
+  <div className="auth-split-layout">
+    
+    <!-- LEFT PANEL: Illustration + Taglines -->
+    <div className="left-section">
+      <div className="left-header">
+        <a href="index.html" className="logo">
+          <span className="logo-emoji">👔</span>
+          <span className="logo-text">Agent CEO</span>
+        </a>
+      </div>
+      
+      <div className="left-content">
+        <!-- Interactive Visual Nodes -->
+        <div className="ai-illustration-canvas">
+          <svg className="illustration-svg-links">
+            <line x1="130" y1="120" x2="53" y2="38"></line>
+            <line x1="130" y1="120" x2="207" y2="43"></line>
+            <line x1="130" y1="120" x2="68" y2="198"></line>
+            <line x1="130" y1="120" x2="198" y2="198"></line>
+          </svg>
+          <div className="canvas-center-ai">🤖</div>
+          <div className="orbiting-node node-analytics" title="Real-time Analytics"><i data-lucide="layout-dashboard"></i></div>
+          <div className="orbiting-node node-inventory" title="Inventory Sync"><i data-lucide="package"></i></div>
+          <div className="orbiting-node node-finance" title="Expense Registry"><i data-lucide="credit-card"></i></div>
+          <div className="orbiting-node node-sales" title="Billing Ledger"><i data-lucide="receipt"></i></div>
+        </div>
+
+        <h2 className="left-headline">Start Your AI Business OS</h2>
+        <p className="left-desc">
+          Set up your operations workspace in under 60 seconds. Hand over repetitive accounting, safety restocking, and client CRM management tasks to your dedicated AI CEO.
+        </p>
+      </div>
+
+      <div className="left-footer">
+        <span>Supervised Action Engine &bull; Mapped with AES-256 standard protocols</span>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL: Center Card Form -->
+    <div className="right-section">
+      <div className="auth-card" style="max-width: 500px; padding: 30px;">
+        
+        <div className="card-header" style="margin-bottom: 20px;">
+          <h2 className="card-title font-poppins">Create Your Business</h2>
+          <p className="card-subtitle">Connect your workspace and launch the co-pilot</p>
+        </div>
+
+        <form id="signupForm" novalidate>
+          
+          <!-- Grid 1: Business and Owner name -->
+          <div className="form-grid-2">
+            <div className="form-group">
+              <label for="businessName">Business / Company Name *</label>
+              <input type="text" id="businessName" className="form-control" placeholder="e.g. Acme Corp" required>
+              <span className="validation-error-msg" id="bizNameError">This field is required.</span>
+            </div>
+            <div className="form-group">
+              <label for="ownerName">Owner Name *</label>
+              <input type="text" id="ownerName" className="form-control" placeholder="e.g. John Doe" required>
+              <span className="validation-error-msg" id="ownerNameError">This field is required.</span>
+            </div>
+          </div>
+
+          <!-- Grid 2: Industry and Phone -->
+          <div className="form-grid-2">
+            <div className="form-group">
+              <label for="businessType">Business Type *</label>
+              <select id="businessType" className="form-control" required>
+                <option value="Retail / Store">Retail / Store</option>
+                <option value="E-Commerce">E-Commerce</option>
+                <option value="Consulting Services">Consulting Services</option>
+                <option value="Software / SaaS">Software / SaaS</option>
+                <option value="Wholesale / Distribution">Wholesale / Distribution</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div className="form-group">
+              <label for="signupPhone">Phone Number</label>
+              <input type="tel" id="signupPhone" className="form-control" placeholder="+1 (555) 000-0000">
+            </div>
+          </div>
+
+          <!-- Email Input -->
+          <div className="form-group">
+            <label for="signupEmail">Business Email *</label>
+            <input type="email" id="signupEmail" className="form-control" placeholder="ceo@company.com" required>
+            <span className="validation-error-msg" id="emailError">Please enter a valid email address.</span>
+          </div>
+
+          <!-- Grid 3: Password and Confirm -->
+          <div className="form-grid-2">
+            <div className="form-group">
+              <label for="signupPassword">Password *</label>
+              <input type="password" id="signupPassword" className="form-control" placeholder="••••••••" required>
+              <span className="validation-error-msg" id="pwdError">Must contain at least 6 characters.</span>
+            </div>
+            <div className="form-group">
+              <label for="signupConfirmPassword">Confirm Password *</label>
+              <input type="password" id="signupConfirmPassword" className="form-control" placeholder="••••••••" required>
+              <span className="validation-error-msg" id="confirmError">Passwords do not match.</span>
+            </div>
+          </div>
+
+          <!-- Agree check -->
+          <div className="form-options-row" style="margin-bottom: 20px;">
+            <label className="checkbox-wrap">
+              <input type="checkbox" id="termsCheckbox" required>
+              <span style="font-size:0.78rem;">I agree to the <a href="#" className="forgot-link">Terms & Privacy Policy</a></span>
+            </label>
+          </div>
+          <span className="validation-error-msg" id="termsError" style="margin-bottom: 12px; margin-top: -12px;">You must agree to terms to register.</span>
+
+          <!-- Primary Submit Button -->
+          <button type="submit" className="btn btn-primary" id="submitBtn">
+            <span>Create My Business</span>
+            <span className="spinner" id="btnSpinner"></span>
+          </button>
+        </form>
+
+        <div className="auth-redirect-footer" style="margin-top: 20px;">
+          <span>Already have an account?</span>
+          <a href="login.html">Login</a>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      if (window.lucide) lucide.createIcons();
+
+      // Theme toggle support
+      const themeToggleBtn = document.getElementById("themeToggleBtn");
+      
+      const applyTheme = (theme) => {
+        document.documentElement.setAttribute("data-theme", theme);
+        localStorage.setItem("agent_ceo_theme", theme);
+      };
+
+      themeToggleBtn.addEventListener("click", () => {
+        const currentTheme = document.documentElement.getAttribute("data-theme");
+        const nextTheme = currentTheme === "dark" ? "light" : "dark";
+        applyTheme(nextTheme);
+      });
+
+      const savedTheme = localStorage.getItem("agent_ceo_theme");
+      if (savedTheme) {
+        applyTheme(savedTheme);
+      }
+
+      // Form validation & submission simulator
+      const form = document.getElementById("signupForm");
+      const submitBtn = document.getElementById("submitBtn");
+      const btnSpinner = document.getElementById("btnSpinner");
+      
+      // Fields
+      const bizInput = document.getElementById("businessName");
+      const ownerInput = document.getElementById("ownerName");
+      const emailInput = document.getElementById("signupEmail");
+      const phoneInput = document.getElementById("signupPhone");
+      const typeInput = document.getElementById("businessType");
+      const pwdInput = document.getElementById("signupPassword");
+      const confirmInput = document.getElementById("signupConfirmPassword");
+      const termsInput = document.getElementById("termsCheckbox");
+
+      // Errors
+      const bizError = document.getElementById("bizNameError");
+      const ownerError = document.getElementById("ownerNameError");
+      const emailError = document.getElementById("emailError");
+      const pwdError = document.getElementById("pwdError");
+      const confirmError = document.getElementById("confirmError");
+      const termsError = document.getElementById("termsError");
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+
+        // Reset errors
+        [bizInput, ownerInput, emailInput, pwdInput, confirmInput].forEach(inp => inp.classList.remove("error"));
+        [bizError, ownerError, emailError, pwdError, confirmError, termsError].forEach(err => err.style.display = "none");
+
+        let isValid = true;
+
+        // Company check
+        if (!bizInput.value.trim()) {
+          bizInput.classList.add("error");
+          bizError.style.display = "block";
+          isValid = false;
+        }
+
+        // Owner check
+        if (!ownerInput.value.trim()) {
+          ownerInput.classList.add("error");
+          ownerError.style.display = "block";
+          isValid = false;
+        }
+
+        // Email regex
+        const emailVal = emailInput.value.trim();
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(emailVal)) {
+          emailInput.classList.add("error");
+          emailError.style.display = "block";
+          isValid = false;
+        }
+
+        // Pwd check
+        if (pwdInput.value.length < 6) {
+          pwdInput.classList.add("error");
+          pwdError.style.display = "block";
+          isValid = false;
+        }
+
+        // Confirm check
+        if (pwdInput.value !== confirmInput.value) {
+          confirmInput.classList.add("error");
+          confirmError.style.display = "block";
+          isValid = false;
+        }
+
+        // Terms check
+        if (!termsInput.checked) {
+          termsError.style.display = "block";
+          isValid = false;
+        }
+
+        if (isValid) {
+          // Trigger submission animation state
+          submitBtn.disabled = true;
+          btnSpinner.style.display = "inline-block";
+          submitBtn.querySelector("span:not(.spinner)").innerText = "Creating Workspace...";
+
+          // Save profile registration details to localStorage
+          const profile = {
+            ownerName: ownerInput.value.trim(),
+            businessName: bizInput.value.trim(),
+            industry: typeInput.value,
+            email: emailVal,
+            phone: phoneInput.value.trim()
+          };
+          localStorage.setItem("agent_ceo_registered_profile", JSON.stringify(profile));
+
+          // Also set active login to prompt welcome toast
+          localStorage.setItem("agent_ceo_active_login", JSON.stringify({
+            email: emailVal,
+            timestamp: Date.now(),
+            isNewUser: true
+          }));
+
+          setTimeout(() => {
+            // Redirect to dashboard
+            window.location.href = "dashboard.html";
+          }, 1500);
+        }
+      });
+    });
+  </script>
+</body>
+</html>

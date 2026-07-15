@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sales Management — Agent CEO AI</title>
+  <meta name="description" content="Track every sale, invoice, payment and business performance in real time.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>👔</text></svg>">
+  
+  <script>
+    // Authentication & Authorization check
+    if (!localStorage.getItem("agent_ceo_active_login")) {
+      window.location.href = "login.html";
+    }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="pages.css">
+  <style>
+    .sales-page { padding: 28px; overflow-y: auto; flex-grow: 1; }
+
+    /* 6-col KPI */
+    .kpi-grid-6-sales { display:grid; grid-template-columns:repeat(6,1fr); gap:16px; margin-bottom:24px; }
+    @media(max-width:1200px){ .kpi-grid-6-sales{ grid-template-columns:repeat(3,1fr);} }
+    @media(max-width:700px){ .kpi-grid-6-sales{ grid-template-columns:repeat(2,1fr);} }
+
+    /* Filter bar */
+    .filter-bar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:16px 20px; background:var(--card-bg); border:1px solid var(--border); border-radius:var(--radius-card); margin-bottom:18px; }
+    .filter-search { display:flex; align-items:center; gap:8px; background:var(--background); border:1px solid var(--border); border-radius:8px; padding:0 12px; height:36px; min-width:200px; }
+    .filter-search svg { width:14px; height:14px; color:var(--text-muted); flex-shrink:0; }
+    .filter-search input { border:none; background:transparent; font-size:0.82rem; color:var(--text); outline:none; width:100%; }
+    .filter-bar select, .filter-bar input[type="date"] { height:36px; border:1px solid var(--border); border-radius:8px; padding:0 10px; font-size:0.82rem; background:var(--background); color:var(--text); outline:none; }
+
+    /* Table badges */
+    .status-paid { background:rgba(16,185,129,.12); color:#059669; padding:3px 10px; border-radius:20px; font-size:0.72rem; font-weight:700; }
+    .status-pending { background:rgba(245,158,11,.12); color:#d97706; padding:3px 10px; border-radius:20px; font-size:0.72rem; font-weight:700; }
+    .status-overdue { background:rgba(239,68,68,.12); color:#dc2626; padding:3px 10px; border-radius:20px; font-size:0.72rem; font-weight:700; }
+    .status-cancelled { background:rgba(107,114,128,.12); color:#6b7280; padding:3px 10px; border-radius:20px; font-size:0.72rem; font-weight:700; }
+    .pay-method { font-size:0.73rem; background:var(--grey-soft,rgba(0,0,0,.04)); color:var(--text-secondary); padding:2px 8px; border-radius:6px; }
+
+    .action-row { display:flex; gap:4px; justify-content:flex-end; }
+    .act-btn { width:28px; height:28px; border-radius:7px; border:1px solid var(--border); background:var(--background); color:var(--text-secondary); cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all .2s; }
+    .act-btn:hover { background:var(--primary); color:#fff; border-color:var(--primary); transform:translateY(-1px); }
+    .act-btn svg { width:13px; height:13px; }
+
+    .two-panel-row { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:20px; }
+    @media(max-width:900px){ .two-panel-row{ grid-template-columns:1fr;} }
+
+    .product-rank-card { display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--border); }
+    .product-rank-card:last-child { border-bottom:none; }
+    .rank-num { width:26px; height:26px; border-radius:8px; background:var(--grey-soft,rgba(0,0,0,.05)); display:flex; align-items:center; justify-content:center; font-size:0.72rem; font-weight:700; color:var(--text-muted); flex-shrink:0; }
+    .rank-num.gold { background:rgba(245,158,11,.15); color:#d97706; }
+    .rank-num.silver { background:rgba(107,114,128,.1); color:#6b7280; }
+    .rank-num.bronze { background:rgba(180,120,60,.1); color:#92400e; }
+    .product-rank-info { flex:1; }
+    .product-rank-info strong { font-size:0.83rem; color:var(--text); display:block; font-weight:600; }
+    .product-rank-info span { font-size:0.73rem; color:var(--text-muted); }
+    .product-rank-stats { text-align:right; }
+    .product-rank-stats strong { font-size:0.83rem; color:var(--primary); display:block; }
+    .product-rank-stats span { font-size:0.72rem; color:var(--emerald); }
+
+    .customer-row { display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--border); }
+    .customer-row:last-child { border-bottom:none; }
+    .cust-avatar { width:34px; height:34px; border-radius:50%; background:linear-gradient(135deg,#2563eb,#1d4ed8); color:#fff; display:flex; align-items:center; justify-content:center; font-size:0.75rem; font-weight:700; flex-shrink:0; }
+    .cust-info strong { font-size:0.83rem; color:var(--text); display:block; font-weight:600; }
+    .cust-info span { font-size:0.73rem; color:var(--text-muted); }
+    .cust-stats { margin-left:auto; text-align:right; }
+    .cust-stats strong { font-size:0.83rem; color:var(--emerald); display:block; }
+    .cust-stats span { font-size:0.72rem; color:var(--text-muted); }
+
+    /* AI Sales Panel */
+    .ai-sales-panel { background:linear-gradient(135deg,rgba(16,185,129,.07) 0%,rgba(37,99,235,.05) 100%); border:1px solid rgba(16,185,129,.2); border-radius:var(--radius-card); padding:24px; position:relative; overflow:hidden; }
+    .ai-sales-panel::before { content:''; position:absolute; top:-20px; right:-20px; width:100px; height:100px; background:radial-gradient(circle,rgba(16,185,129,.2),transparent 70%); border-radius:50%; pointer-events:none; }
+    .ai-rec-card { background:var(--card-bg); border-radius:12px; border:1px solid var(--border); padding:14px 16px; display:flex; gap:12px; align-items:flex-start; transition:transform .2s,box-shadow .2s; }
+    .ai-rec-card:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(0,0,0,.08); }
+    .ai-rec-icon { width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .ai-rec-icon svg { width:16px; height:16px; }
+    .ai-rec-body p { font-size:0.82rem; color:var(--text); line-height:1.5; }
+    .ai-rec-body small { font-size:0.72rem; color:var(--text-muted); }
+    .priority-badge { font-size:0.65rem; font-weight:700; padding:2px 8px; border-radius:20px; }
+    .priority-urgent { background:rgba(239,68,68,.12); color:#dc2626; }
+    .priority-high { background:rgba(245,158,11,.12); color:#d97706; }
+    .priority-medium { background:rgba(37,99,235,.12); color:#2563eb; }
+    .priority-insight { background:rgba(16,185,129,.12); color:#059669; }
+
+    /* Timeline */
+    .activity-timeline-list { display:flex; flex-direction:column; gap:0; }
+    .timeline-item { display:flex; gap:14px; padding:10px 0; position:relative; }
+    .timeline-item:not(:last-child)::before { content:''; position:absolute; left:15px; top:36px; bottom:0; width:2px; background:var(--border); z-index:0; }
+    .timeline-dot { width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; z-index:1; }
+    .timeline-dot svg { width:13px; height:13px; }
+    .timeline-body { padding-top:4px; }
+    .timeline-body strong { font-size:0.82rem; color:var(--text); }
+    .timeline-body p { font-size:0.75rem; color:var(--text-secondary); margin-top:2px; }
+    .timeline-body time { font-size:0.7rem; color:var(--text-muted); }
+
+    /* Invoice Preview */
+    .invoice-preview { background:#fff; border-radius:12px; padding:32px; max-width:680px; margin:0 auto; box-shadow:0 4px 24px rgba(0,0,0,.12); }
+    .inv-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:32px; }
+    .inv-logo { font-size:1.4rem; font-weight:800; color:#2563eb; font-family:"Poppins",sans-serif; }
+    .inv-address { font-size:0.78rem; color:#6b7280; line-height:1.6; }
+    .inv-table { width:100%; border-collapse:collapse; margin:20px 0; }
+    .inv-table th { background:#f3f4f6; font-size:0.78rem; font-weight:700; color:#374151; padding:8px 12px; text-align:left; }
+    .inv-table td { padding:8px 12px; font-size:0.82rem; color:#374151; border-bottom:1px solid #f3f4f6; }
+    .inv-totals { text-align:right; padding-top:16px; }
+    .inv-totals div { font-size:0.82rem; color:#6b7280; margin-bottom:4px; }
+    .inv-totals .grand-total { font-size:1.1rem; font-weight:700; color:#2563eb; }
+
+    /* FAB */
+    .fab-sale { position:fixed; bottom:28px; right:28px; height:52px; padding:0 22px; border-radius:16px; background:linear-gradient(135deg,#10b981,#059669); border:none; cursor:pointer; display:flex; align-items:center; gap:10px; color:#fff; font-size:0.85rem; font-weight:700; font-family:"Inter",sans-serif; box-shadow:0 8px 24px rgba(16,185,129,.4); transition:transform .2s,box-shadow .2s; z-index:500; }
+    .fab-sale:hover { transform:translateY(-3px); box-shadow:0 12px 32px rgba(16,185,129,.5); }
+    .fab-sale svg { width:18px; height:18px; }
+
+    /* Sidebar collapse */
+    .sidebar.collapsed .sidebar-collapse-btn span { display:none; }
+    .sidebar.collapsed { width:70px; }
+    .sidebar.collapsed .logo-info, .sidebar.collapsed .user-info, .sidebar.collapsed .menu-label, .sidebar.collapsed .menu-item span, .sidebar.collapsed .menu-item .badge { display:none; }
+    .sidebar.collapsed .menu-item { justify-content:center; }
+    .sidebar-collapse-btn { display:flex; align-items:center; gap:10px; padding:10px 16px; color:var(--text-secondary); background:none; border:none; cursor:pointer; font-size:0.82rem; width:100%; border-top:1px solid var(--border); margin-top:auto; transition:color .2s; }
+    .sidebar-collapse-btn:hover { color:var(--primary); }
+    .main-wrapper.expanded { margin-left:70px; }
+  </style>
+</head>
+<body>
+<div className="app-container">
+
+  <!-- Mobile nav -->
+  <div className="mobile-nav-bar">
+    <button className="mobile-menu-toggle" id="mobileMenuBtn"><i data-lucide="menu"></i></button>
+    <div className="mobile-logo"><div className="logo-icon">👔</div><span className="logo-text">Agent CEO</span></div>
+    <div style="width:38px;"></div>
+  </div>
+
+  <!-- Sidebar -->
+  <aside className="sidebar" id="sidebar">
+    <div className="sidebar-brand">
+      <div className="logo">
+        <div className="logo-icon-wrap"><span className="logo-emoji">👔</span></div>
+        <div className="logo-info"><h1 className="logo-title">Agent CEO</h1><span className="logo-tagline">Business OS</span></div>
+      </div>
+    </div>
+    <nav className="sidebar-menu">
+      <div className="menu-label">Operations</div>
+      <a href="dashboard.html" className="menu-item"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></a>
+      <a href="ai-assistant.html" className="menu-item"><i data-lucide="bot"></i><span>AI Assistant</span><span className="badge badge-primary">LIVE</span></a>
+      <a href="inventory.html" className="menu-item"><i data-lucide="package"></i><span>Inventory</span></a>
+      <a href="sales.html" className="menu-item active"><i data-lucide="receipt"></i><span>Sales</span></a>
+      <a href="customers.html" className="menu-item"><i data-lucide="users"></i><span>Customers</span></a>
+      <a href="finance.html" className="menu-item"><i data-lucide="credit-card"></i><span>Finance</span></a>
+      <a href="dashboard.html#view-reports" className="menu-item"><i data-lucide="bar-chart-2"></i><span>Reports</span></a>
+      <a href="dashboard.html#view-marketing" className="menu-item"><i data-lucide="megaphone"></i><span>Marketing</span></a>
+      <a href="dashboard.html#view-settings" className="menu-item"><i data-lucide="settings"></i><span>Settings</span></a>
+    </nav>
+    <button className="sidebar-collapse-btn" id="sidebarCollapseBtn">
+      <i data-lucide="chevron-left" id="sidebarCollapseIcon"></i>
+      <span>Collapse</span>
+    </button>
+    <div className="sidebar-footer" style="display:flex; align-items:center; justify-content:space-between; width:100%;">
+      <div className="user-profile">
+        <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=150&q=80" alt="Avatar" className="avatar">
+        <div className="user-info"><span className="user-name" id="sidebarUserName">Ravi Kumar</span><span className="user-role">Owner & Founder</span></div>
+      </div>
+      <button className="act-btn" id="logoutBtn" title="Log Out" style="border:none; background:transparent; color:var(--text-secondary); cursor:pointer; margin-right: 10px;"><i data-lucide="log-out" style="width:16px;height:16px;"></i></button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div className="main-wrapper" id="mainWrapper">
+    <header className="top-header">
+      <div className="header-left">
+        <div className="header-search-wrap">
+          <i data-lucide="search" className="search-icon"></i>
+          <input type="text" id="globalSearch" placeholder="Search invoices, customers, products...">
+        </div>
+      </div>
+      <div className="header-right">
+        <div className="business-selector-wrap"><select className="business-select"><option>My Business</option></select></div>
+        <button className="icon-notification-btn" title="Notifications"><i data-lucide="bell"></i><span className="notif-badge"></span></button>
+        <button className="theme-toggle-header-btn" id="themeToggleBtn" title="Toggle Theme">
+          <i data-lucide="moon" className="dark-icon"></i>
+          <i data-lucide="sun" className="light-icon"></i>
+        </button>
+        <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=150&q=80" alt="Avatar" className="avatar avatar-sm">
+      </div>
+    </header>
+
+    <div className="sales-page">
+
+      <!-- Page Header -->
+      <div className="page-header">
+        <div className="page-header-left">
+          <h2 className="font-poppins">Sales Management</h2>
+          <p>Track every sale, invoice, payment and business performance in real time.</p>
+        </div>
+        <div className="page-header-actions">
+          <button className="btn btn-ghost btn-sm" id="exportSalesBtn"><i data-lucide="download" style="width:14px;height:14px;"></i> Export Sales</button>
+          <button className="btn btn-secondary btn-sm" id="generateInvoiceBtn"><i data-lucide="file-plus" style="width:14px;height:14px;"></i> Generate Invoice</button>
+          <button className="btn btn-primary" id="recordSaleBtn"><i data-lucide="plus" style="width:14px;height:14px;"></i> Record Sale</button>
+        </div>
+      </div>
+
+      <!-- 6 KPI Cards (No graphs or sparklines) -->
+      <div className="kpi-grid-6-sales mb-6">
+        <div className="card card-kpi">
+          <div className="kpi-header"><span className="kpi-title">Selected Day Revenue</span><div className="kpi-icon-wrap bg-emerald-soft"><i data-lucide="trending-up" className="text-emerald"></i></div></div>
+          <div className="kpi-value text-emerald" id="kpiTodayRevenue">₹24,580</div>
+          <div className="kpi-footer text-success"><i data-lucide="arrow-up-right" style="width:14px;height:14px;"></i><span>Day-specific calculation</span></div>
+        </div>
+        <div className="card card-kpi">
+          <div className="kpi-header"><span className="kpi-title">Monthly Revenue</span><div className="kpi-icon-wrap bg-primary-soft"><i data-lucide="bar-chart-2" className="text-primary"></i></div></div>
+          <div className="kpi-value" id="kpiMonthlyRevenue">₹6,48,000</div>
+          <div className="kpi-footer text-success"><i data-lucide="arrow-up-right" style="width:14px;height:14px;"></i><span>All transactions</span></div>
+        </div>
+        <div className="card card-kpi">
+          <div className="kpi-header"><span className="kpi-title">Orders</span><div className="kpi-icon-wrap bg-primary-soft"><i data-lucide="shopping-bag" className="text-primary"></i></div></div>
+          <div className="kpi-value" id="kpiOrders">145</div>
+          <div className="kpi-footer text-success"><span>Total count</span></div>
+        </div>
+        <div className="card card-kpi">
+          <div className="kpi-header"><span className="kpi-title">Invoices Generated</span><div className="kpi-icon-wrap bg-orange-soft"><i data-lucide="file-text" className="text-orange"></i></div></div>
+          <div className="kpi-value" id="kpiInvoices">132</div>
+          <div className="kpi-footer text-muted"><span>Total built</span></div>
+        </div>
+        <div className="card card-kpi">
+          <div className="kpi-header"><span className="kpi-title">Pending Payments</span><div className="kpi-icon-wrap bg-red-soft"><i data-lucide="clock" className="text-danger"></i></div></div>
+          <div className="kpi-value text-danger" id="kpiPending">₹38,200</div>
+          <div className="kpi-footer text-danger"><span>Requires attention</span></div>
+        </div>
+        <div className="card card-kpi">
+          <div className="kpi-header"><span className="kpi-title">Avg. Order Value</span><div className="kpi-icon-wrap bg-emerald-soft"><i data-lucide="target" className="text-emerald"></i></div></div>
+          <div className="kpi-value" id="kpiAOV">₹2,450</div>
+          <div className="kpi-footer text-success"><span>Reconciled</span></div>
+        </div>
+      </div>
+
+      <!-- Calendar / Day Auditor Panel -->
+      <div style="display:grid; grid-template-columns: 1.2fr 1.8fr; gap:20px; margin-bottom:24px;" className="two-panel-row">
+        <!-- Left Calendar Picker -->
+        <div className="card glass-panel" style="padding:20px; display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <div className="card-header-flex" style="margin-bottom:12px;">
+              <div>
+                <h3 className="card-title font-poppins">Sales Calendar Filter</h3>
+                <p className="card-subtitle">Choose a date to audit specific day metrics & activities</p>
+              </div>
+              <i data-lucide="calendar" className="text-primary"></i>
+            </div>
+            <div style="margin: 10px 0;">
+              <input type="date" id="calendarPicker" className="form-control" style="width:100%; font-size:1.1rem; height:44px; border-radius:10px; border:2px solid var(--primary); text-align:center; padding:5px 10px; background:var(--background);" />
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:14px;">
+            <button className="btn btn-ghost btn-sm" id="calTodayBtn" style="padding:8px 0; font-size:0.75rem;">Today</button>
+            <button className="btn btn-ghost btn-sm" id="calYesterdayBtn" style="padding:8px 0; font-size:0.75rem;">Yesterday</button>
+            <button className="btn btn-secondary btn-sm" id="calClearBtn" style="padding:8px 0; font-size:0.75rem;">Show All</button>
+          </div>
+        </div>
+        
+        <!-- Right Selected Date Summary -->
+        <div className="card glass-panel" style="padding:20px;">
+          <div className="card-header-flex" style="margin-bottom:12px;">
+            <div>
+              <h3 className="card-title font-poppins" id="calSummaryTitle">Day Audit Summary</h3>
+              <p className="card-subtitle">Transactions and earnings generated during selected duration</p>
+            </div>
+            <span className="badge badge-success" id="calSummaryBadge">All History</span>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-top:8px;">
+            <div style="background:var(--background); border-radius:10px; padding:10px; border:1px solid var(--border);">
+              <label style="font-size:0.68rem; color:var(--text-muted); text-transform:uppercase; font-weight:700; display:block;">Revenue</label>
+              <strong style="font-size:1.1rem; color:var(--emerald); margin-top:2px; display:block;" id="calSumRevenue">₹0</strong>
+            </div>
+            <div style="background:var(--background); border-radius:10px; padding:10px; border:1px solid var(--border);">
+              <label style="font-size:0.68rem; color:var(--text-muted); text-transform:uppercase; font-weight:700; display:block;">Orders</label>
+              <strong style="font-size:1.1rem; color:var(--primary); margin-top:2px; display:block;" id="calSumOrders">0</strong>
+            </div>
+            <div style="background:var(--background); border-radius:10px; padding:10px; border:1px solid var(--border);">
+              <label style="font-size:0.68rem; color:var(--text-muted); text-transform:uppercase; font-weight:700; display:block;">Invoices</label>
+              <strong style="font-size:1.1rem; color:var(--orange); margin-top:2px; display:block;" id="calSumInvoices">0</strong>
+            </div>
+          </div>
+          <div style="margin-top:14px; max-height:80px; overflow-y:auto; font-size:0.8rem; line-height:1.4; color:var(--text-secondary);" id="calActivityLog">
+            Select a date to audit what you did on that day.
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter Bar -->
+      <div className="filter-bar mb-4">
+        <div className="filter-search">
+          <i data-lucide="search"></i>
+          <input type="text" id="invSearch" placeholder="Search invoice, customer...">
+        </div>
+        <select id="statusFilter"><option value="">All Status</option><option value="Paid">Paid</option><option value="Pending">Pending</option><option value="Overdue">Overdue</option><option value="Cancelled">Cancelled</option></select>
+        <select id="methodFilter"><option value="">All Methods</option><option>UPI</option><option>Cash</option><option>Bank Transfer</option><option>Credit Card</option><option>Cheque</option></select>
+        <select id="catFilter"><option value="">All Categories</option><option>Groceries</option><option>Electronics</option><option>Furniture</option><option>Office Supplies</option></select>
+        <input type="date" id="dateFrom" title="From Date">
+        <input type="date" id="dateTo" title="To Date">
+        <select id="sortFilter"><option value="">Sort By</option><option value="date-desc">Date: Newest</option><option value="amount-high">Amount: High–Low</option><option value="status">By Status</option></select>
+        <button className="btn btn-ghost btn-sm" id="resetFilters"><i data-lucide="x" style="width:13px;height:13px;"></i> Reset</button>
+      </div>
+
+      <!-- Invoice Table -->
+      <div className="card mb-6" style="padding:0;overflow:hidden;">
+        <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+          <div>
+            <h3 className="font-poppins" style="font-size:0.95rem;font-weight:700;color:var(--text);">Recent Sales & Invoices</h3>
+            <p style="font-size:0.75rem;color:var(--text-muted);" id="tableCountLabel">Showing all records</p>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button className="btn btn-ghost btn-sm" id="filterOverdueBtn"><i data-lucide="alert-circle" style="width:13px;height:13px;"></i> Overdue</button>
+            <button className="btn btn-ghost btn-sm" id="exportCsvBtn"><i data-lucide="download" style="width:13px;height:13px;"></i> CSV</button>
+          </div>
+        </div>
+        <div className="table-responsive">
+          <table className="data-table" id="salesTable">
+            <thead>
+              <tr>
+                <th>Invoice #</th>
+                <th>Customer</th>
+                <th>Product</th>
+                <th>Qty</th>
+                <th>Subtotal</th>
+                <th>GST</th>
+                <th>Discount</th>
+                <th>Final Amount</th>
+                <th>Method</th>
+                <th>Status</th>
+                <th>Date</th>
+                <th style="text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="salesTbody">
+              <!-- Injected -->
+            </tbody>
+          </table>
+        </div>
+        <div id="salesEmptyState" className="empty-state-wrap" style="display:none;">
+          <div className="empty-icon"><i data-lucide="receipt"></i></div>
+          <h4 className="empty-title">No sales found</h4>
+          <p className="empty-desc">Try adjusting your filters or record a new sale.</p>
+        </div>
+      </div>
+
+      <!-- Best Selling + Top Customers -->
+      <div className="two-panel-row mb-6">
+
+        <!-- Best Selling Products -->
+        <div className="card glass-panel">
+          <div className="card-header-flex">
+            <div><h3 className="card-title font-poppins">Best Selling Products</h3><p className="card-subtitle">Units sold this month</p></div>
+            <span className="badge badge-primary">Top 5</span>
+          </div>
+          <div id="bestSellingList">
+            <!-- Injected -->
+          </div>
+        </div>
+
+        <!-- Top Customers -->
+        <div className="card glass-panel">
+          <div className="card-header-flex">
+            <div><h3 className="card-title font-poppins">Top Customers</h3><p className="card-subtitle">By revenue this month</p></div>
+            <span className="badge badge-success">CRM</span>
+          </div>
+          <div id="topCustomersList">
+            <!-- Injected -->
+          </div>
+        </div>
+      </div>
+
+      <!-- AI Sales Insights + Activity Timeline -->
+      <div className="grid-2-col mb-6">
+
+        <!-- AI Sales Panel -->
+        <div className="ai-sales-panel">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+            <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#10b981,#059669);display:flex;align-items:center;justify-content:center;color:#fff;font-size:1rem;">✦</div>
+            <div>
+              <h3 className="font-poppins" style="font-size:0.95rem;font-weight:700;color:var(--text);">AI Sales Intelligence</h3>
+              <p style="font-size:0.75rem;color:var(--text-muted);">Predictive insights & recommendations</p>
+            </div>
+            <span style="margin-left:auto;" className="badge badge-success">AI LIVE</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;" id="aiSalesRecs">
+            <!-- Injected -->
+          </div>
+        </div>
+
+        <!-- Activity Timeline -->
+        <div className="card glass-panel">
+          <div className="card-header-flex">
+            <div><h3 className="card-title font-poppins">Recent Sales Activity</h3><p className="card-subtitle">Live transaction journal</p></div>
+            <span className="badge badge-info">Live</span>
+          </div>
+          <div className="activity-timeline-list" id="salesTimeline">
+            <!-- Injected -->
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Record Sale Modal -->
+<div className="modal-overlay" id="recordSaleModal">
+  <div className="modal-card" style="max-width:500px;">
+    <div className="modal-header">
+      <h3 className="modal-title font-poppins">Record New Sale</h3>
+      <button className="modal-close" data-close-modal="recordSaleModal"><i data-lucide="x"></i></button>
+    </div>
+    <div className="modal-body">
+      <div className="form-group"><label>Customer Name *</label><input type="text" className="form-control" id="saleCustomer" placeholder="e.g. Priya Sharma"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div className="form-group"><label>Product</label>
+          <select className="form-control" id="saleProduct">
+            <option>Premium Basmati Rice</option><option>Ergonomic Mesh Chair</option><option>4K IPS USB-C Monitor 27"</option><option>Pro Ultra Laptop 16"</option><option>Whole Milk Pack (1L)</option>
+          </select>
+        </div>
+        <div className="form-group"><label>Quantity</label><input type="number" className="form-control" id="saleQty" value="1" min="1"></div>
+        <div className="form-group"><label>Amount (₹) *</label><input type="number" className="form-control" id="saleAmount" placeholder="0"></div>
+        <div className="form-group"><label>GST %</label><input type="number" className="form-control" id="saleGst" value="18"></div>
+        <div className="form-group"><label>Discount (₹)</label><input type="number" className="form-control" id="saleDiscount" value="0"></div>
+        <div className="form-group"><label>Payment Method</label>
+          <select className="form-control" id="saleMethod">
+            <option>UPI</option><option>Cash</option><option>Bank Transfer</option><option>Credit Card</option><option>Cheque</option>
+          </select>
+        </div>
+      </div>
+      <div className="form-group"><label>Payment Status</label>
+        <select className="form-control" id="saleStatus"><option>Paid</option><option>Pending</option><option>Overdue</option></select>
+      </div>
+    </div>
+    <div className="modal-footer">
+      <button className="btn btn-ghost" data-close-modal="recordSaleModal">Cancel</button>
+      <button className="btn btn-primary" id="saveSaleBtn"><i data-lucide="check" style="width:14px;height:14px;"></i> Record Sale</button>
+    </div>
+  </div>
+</div>
+
+<!-- Invoice Generator Modal -->
+<div className="modal-overlay" id="invoiceModal">
+  <div className="modal-card" style="max-width:720px;">
+    <div className="modal-header">
+      <h3 className="modal-title font-poppins">Invoice Generator</h3>
+      <button className="modal-close" data-close-modal="invoiceModal"><i data-lucide="x"></i></button>
+    </div>
+    <div className="modal-body" style="padding:0;">
+      <div className="invoice-preview" id="invoicePreview">
+        <div className="inv-header">
+          <div>
+            <div className="inv-logo">👔 Agent CEO AI</div>
+            <div className="inv-address" style="margin-top:8px;">My Business Pvt. Ltd.<br>123 Commerce Street, Mumbai - 400001<br>GSTIN: 27AAAAA0000A1Z5</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:1.5rem;font-weight:800;color:#2563eb;font-family:'Poppins',sans-serif;">INVOICE</div>
+            <div className="inv-address" style="margin-top:8px;">Invoice #: <strong id="invNum">INV-2026-005</strong><br>Date: <strong id="invDate"></strong><br>Due: <strong id="invDue"></strong></div>
+          </div>
+        </div>
+        <div className="inv-address" style="margin-bottom:16px;"><strong>Bill To:</strong><br><span id="invCustomer">Priya Sharma</span><br>Ravi Traders, Mumbai</div>
+        <table className="inv-table">
+          <thead><tr><th>#</th><th>Description</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead>
+          <tbody id="invItems">
+            <tr><td>1</td><td>Premium Basmati Rice</td><td>100</td><td>₹120</td><td>₹12,000</td></tr>
+          </tbody>
+        </table>
+        <div className="inv-totals">
+          <div>Subtotal: <strong>₹12,000</strong></div>
+          <div>GST (18%): <strong>₹2,160</strong></div>
+          <div>Discount: <strong>–₹0</strong></div>
+          <div className="grand-total" style="margin-top:8px;border-top:2px solid #2563eb;padding-top:8px;">Total: <strong id="invTotal">₹14,160</strong></div>
+        </div>
+        <div style="margin-top:24px;font-size:0.78rem;color:#6b7280;border-top:1px solid #f3f4f6;padding-top:16px;">
+          Payment Terms: Net 14 Days &nbsp;·&nbsp; Bank: HDFC Bank &nbsp;·&nbsp; Account: 1234567890 &nbsp;·&nbsp; IFSC: HDFC0000123
+        </div>
+      </div>
+    </div>
+    <div className="modal-footer">
+      <button className="btn btn-ghost" data-close-modal="invoiceModal"><i data-lucide="x" style="width:13px;height:13px;"></i> Close</button>
+      <button className="btn btn-ghost btn-sm" onclick="printInvoice()"><i data-lucide="printer" style="width:13px;height:13px;"></i> Print</button>
+      <button className="btn btn-secondary btn-sm" onclick="shareInvoice()"><i data-lucide="share-2" style="width:13px;height:13px;"></i> Share</button>
+      <button className="btn btn-primary" onclick="downloadInvoice()"><i data-lucide="download" style="width:13px;height:13px;"></i> Download PDF</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div className="toast-container" id="toastContainer"></div>
+
+<!-- FAB: Quick Sale -->
+<button className="fab-sale" id="fabSaleBtn" title="Quick Sale">
+  <i data-lucide="zap"></i> Quick Sale
+</button>
+
+<script>
+// ── State ──
+let state = {};
+function loadState() {
+  const d = localStorage.getItem("agent_ceo_state");
+  if(d) { try { state = JSON.parse(d); } catch(e) { state = buildDefault(); } }
+  else { state = buildDefault(); saveState(); }
+}
+function saveState() { localStorage.setItem("agent_ceo_state", JSON.stringify(state)); }
+
+function buildDefault() {
+  const today = new Date().toISOString().substring(0,10);
+  const yest  = new Date(Date.now()-86400000).toISOString().substring(0,10);
+  const two   = new Date(Date.now()-2*86400000).toISOString().substring(0,10);
+  return {
+    products: [
+      {name:"Premium Basmati Rice",sku:"RIC-BAS-01",category:"Groceries",cost:80,price:120},
+      {name:"Ergonomic Mesh Chair",sku:"CHR-ERG-01",category:"Furniture",cost:1500,price:2500},
+      {name:"4K IPS USB-C Monitor 27\"",sku:"MON-27-IPS",category:"Electronics",cost:3000,price:4400},
+      {name:"Pro Ultra Laptop 16\"",sku:"LAP-UL-16",category:"Electronics",cost:10000,price:12580},
+      {name:"Whole Milk Pack (1L)",sku:"MLK-WHL-01",category:"Groceries",cost:40,price:60},
+    ],
+    invoices: [
+      {id:"INV-2026-001",customer:"Priya Sharma",company:"Ravi Traders",date:today,due:new Date(Date.now()+14*86400000).toISOString().substring(0,10),item:"Premium Basmati Rice",qty:100,subtotal:12000,gst:2160,discount:0,amount:14160,method:"UPI",status:"Paid"},
+      {id:"INV-2026-002",customer:"Amit Patel",company:"Apna Bazar",date:today,due:new Date(Date.now()+14*86400000).toISOString().substring(0,10),item:"Pro Ultra Laptop 16\"",qty:1,subtotal:12580,gst:2264,discount:500,amount:14344,method:"Bank Transfer",status:"Paid"},
+      {id:"INV-2026-003",customer:"Rajesh Kumar",company:"Sharma Stores",date:yest,due:new Date(Date.now()+10*86400000).toISOString().substring(0,10),item:"Ergonomic Mesh Chair",qty:10,subtotal:25000,gst:4500,discount:1000,amount:28500,method:"Cheque",status:"Pending"},
+      {id:"INV-2026-004",customer:"Sunita Devi",company:"Devi Enterprises",date:two,due:new Date(Date.now()-3*86400000).toISOString().substring(0,10),item:"4K IPS USB-C Monitor 27\"",qty:3,subtotal:13200,gst:2376,discount:0,amount:15576,method:"Credit Card",status:"Overdue"},
+    ],
+    customers:[
+      {name:"Priya Sharma",company:"Ravi Traders",orders:24,revenue:148000,lastPurchase:today},
+      {name:"Amit Patel",company:"Apna Bazar",orders:18,revenue:96000,lastPurchase:today},
+      {name:"Rajesh Kumar",company:"Sharma Stores",orders:12,revenue:72000,lastPurchase:yest},
+      {name:"Sunita Devi",company:"Devi Enterprises",orders:8,revenue:45000,lastPurchase:two},
+    ],
+    logs:[]
+  };
+}
+
+function formatCurrency(v) { return new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(v); }
+function formatDate(d) { return new Date(d).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}); }
+
+// ── Render Sales Table & Day Auditor ──
+let filtered = [];
+function renderSalesTable() {
+  const search  = document.getElementById("invSearch").value.toLowerCase();
+  const status  = document.getElementById("statusFilter").value;
+  const method  = document.getElementById("methodFilter").value;
+  const cat     = document.getElementById("catFilter").value;
+  const sort    = document.getElementById("sortFilter").value;
+  const dfrom   = document.getElementById("dateFrom").value;
+  const dto     = document.getElementById("dateTo").value;
+  
+  // Get active date selected in calendar
+  const calDate = document.getElementById("calendarPicker").value;
+
+  filtered = state.invoices.filter(inv => {
+    // If calendar date is selected, ignore standard dateFrom/dateTo and restrict exactly to calDate
+    if (calDate && inv.date !== calDate) return false;
+    
+    return (!search || inv.id.toLowerCase().includes(search) || inv.customer.toLowerCase().includes(search))
+        && (!status || inv.status === status)
+        && (!method || inv.method === method)
+        && (calDate || ((!dfrom || inv.date >= dfrom) && (!dto || inv.date <= dto)));
+  });
+
+  if(sort==="date-desc") filtered.sort((a,b)=>b.date.localeCompare(a.date));
+  if(sort==="amount-high") filtered.sort((a,b)=>b.amount-a.amount);
+  if(sort==="status") filtered.sort((a,b)=>a.status.localeCompare(b.status));
+
+  const tbody = document.getElementById("salesTbody");
+  const empty = document.getElementById("salesEmptyState");
+  document.getElementById("tableCountLabel").textContent = `Showing ${filtered.length} of ${state.invoices.length} records`;
+
+  if(filtered.length===0) { tbody.innerHTML=""; empty.style.display="flex"; }
+  else {
+    empty.style.display="none";
+    const statusMap = {Paid:"status-paid",Pending:"status-pending",Overdue:"status-overdue",Cancelled:"status-cancelled"};
+
+    tbody.innerHTML = filtered.map(inv => `
+      <tr>
+        <td><strong style="font-size:0.8rem;font-family:monospace;color:var(--primary);">${inv.id}</strong></td>
+        <td>
+          <div style="display:flex;flex-direction:column;">
+            <strong style="font-size:0.82rem;">${inv.customer}</strong>
+            <span style="font-size:0.72rem;color:var(--text-muted);">${inv.company||''}</span>
+          </div>
+        </td>
+        <td><span style="font-size:0.8rem;">${inv.item}</span></td>
+        <td><strong style="font-size:0.82rem;">${inv.qty}</strong></td>
+        <td>${formatCurrency(inv.subtotal||inv.amount)}</td>
+        <td><span style="font-size:0.8rem;color:var(--text-secondary);">${formatCurrency(inv.gst||0)}</span></td>
+        <td><span style="font-size:0.8rem;color:var(--emerald);">${inv.discount?'-'+formatCurrency(inv.discount):'-'}</span></td>
+        <td><strong style="color:var(--text);">${formatCurrency(inv.amount)}</strong></td>
+        <td><span className="pay-method">${inv.method||'UPI'}</span></td>
+        <td><span className="${statusMap[inv.status]||'status-pending'}">${inv.status}</span></td>
+        <td><span style="font-size:0.78rem;color:var(--text-muted);">${formatDate(inv.date)}</span></td>
+        <td>
+          <div className="action-row">
+            <button className="act-btn" title="View Invoice" onclick="openInvoicePreview('${inv.id}')"><i data-lucide="eye"></i></button>
+            <button className="act-btn" title="Edit"><i data-lucide="edit-2"></i></button>
+            <button className="act-btn" title="Download Invoice"><i data-lucide="download"></i></button>
+            <button className="act-btn" title="Delete" onclick="deleteSale('${inv.id}')" style="color:#ef4444;"><i data-lucide="trash-2"></i></button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  // Update Dynamic Day Auditor Summary Card
+  const calRevenue = filtered.filter(i => i.status === "Paid").reduce((s, i) => s + i.amount, 0);
+  const calPending = filtered.filter(i => i.status !== "Paid").reduce((s, i) => s + i.amount, 0);
+  const calOrders   = filtered.length;
+  const calInvoices = filtered.filter(i => i.status === "Pending" || i.status === "Overdue").length;
+
+  document.getElementById("calSumRevenue").innerText = formatCurrency(calRevenue);
+  document.getElementById("calSumOrders").innerText = calOrders;
+  document.getElementById("calSumInvoices").innerText = calInvoices;
+  
+  const summaryBadge = document.getElementById("calSummaryBadge");
+  const summaryTitle = document.getElementById("calSummaryTitle");
+  const activityLog = document.getElementById("calActivityLog");
+
+  if (calDate) {
+    summaryBadge.innerText = formatDate(calDate);
+    summaryBadge.className = "badge badge-primary";
+    summaryTitle.innerText = "Day Audit: " + formatDate(calDate);
+    
+    // Print day activity text list
+    if (filtered.length > 0) {
+      const logs = filtered.map(i => {
+        return `• <strong>${i.id}</strong> recorded for ${i.customer} — ${formatCurrency(i.amount)} (${i.status})`;
+      }).join("<br>");
+      activityLog.innerHTML = logs;
+    } else {
+      activityLog.innerHTML = "No sales recorded on this specific day.";
+    }
+
+    // Filter top KPIs as well based on selected date
+    document.getElementById("kpiTodayRevenue").innerText = formatCurrency(calRevenue);
+    document.getElementById("kpiOrders").innerText = calOrders;
+    document.getElementById("kpiInvoices").innerText = calOrders; // Count of day
+    document.getElementById("kpiPending").innerText = formatCurrency(calPending);
+  } else {
+    summaryBadge.innerText = "All History";
+    summaryBadge.className = "badge badge-success";
+    summaryTitle.innerText = "Consolidated Summary";
+    activityLog.innerHTML = "Select a specific date on the calendar to audit daily sales transactions and activities.";
+
+    // Show overall stats
+    const totalRev = state.invoices.filter(i => i.status === "Paid").reduce((s, i) => s + i.amount, 0);
+    const totalPending = state.invoices.filter(i => i.status !== "Paid").reduce((s, i) => s + i.amount, 0);
+    document.getElementById("kpiTodayRevenue").innerText = formatCurrency(totalRev);
+    document.getElementById("kpiOrders").innerText = state.invoices.length;
+    document.getElementById("kpiInvoices").innerText = state.invoices.length;
+    document.getElementById("kpiPending").innerText = formatCurrency(totalPending);
+  }
+
+  lucide.createIcons();
+}
+
+// ── Delete Sale ──
+function deleteSale(id) {
+  if(!confirm("Delete this invoice?")) return;
+  state.invoices = state.invoices.filter(i=>i.id!==id);
+  saveState(); renderSalesTable();
+  showToast("Deleted","Invoice removed.","success");
+}
+
+// ── Invoice Preview ──
+function openInvoicePreview(id) {
+  const inv = state.invoices.find(i=>i.id===id);
+  if(!inv) return;
+  document.getElementById("invNum").textContent = inv.id;
+  document.getElementById("invDate").textContent = formatDate(inv.date);
+  document.getElementById("invDue").textContent = formatDate(inv.due);
+  document.getElementById("invCustomer").textContent = inv.customer;
+  document.getElementById("invItems").innerHTML = `<tr><td>1</td><td>${inv.item}</td><td>${inv.qty}</td><td>${formatCurrency((inv.subtotal||inv.amount)/inv.qty)}</td><td>${formatCurrency(inv.subtotal||inv.amount)}</td></tr>`;
+  document.getElementById("invTotal").textContent = formatCurrency(inv.amount);
+  openModal("invoiceModal");
+}
+function printInvoice() { window.print(); }
+function shareInvoice() { showToast("Shared","Invoice link copied to clipboard.","success"); }
+function downloadInvoice() { showToast("Downloaded","Invoice PDF downloaded.","success"); }
+
+// ── Record Sale ──
+document.getElementById("recordSaleBtn").addEventListener("click", () => openModal("recordSaleModal"));
+document.getElementById("fabSaleBtn").addEventListener("click", () => openModal("recordSaleModal"));
+document.getElementById("generateInvoiceBtn").addEventListener("click", () => {
+  document.getElementById("invDate").textContent = formatDate(new Date().toISOString().substring(0,10));
+  document.getElementById("invDue").textContent = formatDate(new Date(Date.now()+14*86400000).toISOString().substring(0,10));
+  openModal("invoiceModal");
+});
+
+document.getElementById("saveSaleBtn").addEventListener("click", () => {
+  const customer = document.getElementById("saleCustomer").value.trim();
+  if(!customer) { showToast("Error","Customer name is required.","danger"); return; }
+  const amount   = +document.getElementById("saleAmount").value||0;
+  const gst      = Math.round(amount * (+document.getElementById("saleGst").value||18) / 100);
+  const discount = +document.getElementById("saleDiscount").value||0;
+  const total    = amount + gst - discount;
+  const id       = "INV-2026-" + String(state.invoices.length+1).padStart(3,"0");
+  const today    = new Date().toISOString().substring(0,10);
+
+  state.invoices.unshift({
+    id, customer, company:"",
+    date: today,
+    due: new Date(Date.now()+14*86400000).toISOString().substring(0,10),
+    item: document.getElementById("saleProduct").value,
+    qty: +document.getElementById("saleQty").value||1,
+    subtotal: amount, gst, discount, amount: total,
+    method: document.getElementById("saleMethod").value,
+    status: document.getElementById("saleStatus").value
+  });
+  saveState(); renderSalesTable();
+  closeModal("recordSaleModal");
+  showToast("Sale Recorded",`Invoice ${id} created for ${customer}.`,"success");
+});
+
+// ── Best Selling Products ──
+const bestSelling = [
+  {name:"Premium Basmati Rice",units:280,revenue:33600,growth:"+18%"},
+  {name:"Pro Ultra Laptop 16\"",units:8,revenue:100640,growth:"+12%"},
+  {name:"Ergonomic Mesh Chair",units:18,revenue:45000,growth:"+9%"},
+  {name:"4K IPS USB-C Monitor",units:12,revenue:52800,growth:"+22%"},
+  {name:"Whole Milk Pack (1L)",units:45,revenue:2700,growth:"-4%"},
+];
+function renderBestSelling() {
+  const rankClasses = ["gold","silver","bronze","",""];
+  document.getElementById("bestSellingList").innerHTML = bestSelling.map((p,i) => `
+    <div className="product-rank-card">
+      <div className="rank-num ${rankClasses[i]}">#${i+1}</div>
+      <div className="product-rank-info">
+        <strong>${p.name}</strong>
+        <span>${p.units} units sold</span>
+      </div>
+      <div className="product-rank-stats">
+        <strong>${formatCurrency(p.revenue)}</strong>
+        <span style="color:${p.growth.startsWith('+')? '#10b981':'#ef4444'};">${p.growth}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── Top Customers ──
+function renderTopCustomers() {
+  document.getElementById("topCustomersList").innerHTML = state.customers.map(c => {
+    const initials = c.name.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
+    return `
+      <div className="customer-row">
+        <div className="cust-avatar">${initials}</div>
+        <div className="cust-info">
+          <strong>${c.name}</strong>
+          <span>${c.company} · ${c.orders} orders</span>
+        </div>
+        <div className="cust-stats">
+          <strong>${formatCurrency(c.revenue)}</strong>
+          <span>Last: ${formatDate(c.lastPurchase)}</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ── AI Sales Insights ──
+const aiSalesRecs = [
+  {icon:"trending-up",iconBg:"bg-emerald-soft",iconClass:"text-emerald",priority:"insight",priorityLabel:"INSIGHT",text:"Sales are expected to increase <strong>+22%</strong> this weekend based on seasonal demand.",sub:"Weekend Forecast · 94% Confidence"},
+  {icon:"package",iconBg:"bg-primary-soft",iconClass:"text-primary",priority:"high",priorityLabel:"OPPORTUNITY",text:"Offer a bundle discount on <strong>Rice + Oil</strong> — 68% of buyers purchase both together.",sub:"Cross-sell Intelligence · AI Audit"},
+  {icon:"users",iconBg:"bg-orange-soft",iconClass:"text-orange",priority:"urgent",priorityLabel:"URGENT",text:"<strong>Sunita Devi</strong> hasn't purchased for 25 days. Send a re-engagement offer.",sub:"Customer Retention · High LTV"},
+  {icon:"bar-chart-2",iconBg:"bg-emerald-soft",iconClass:"text-emerald",priority:"insight",priorityLabel:"FORECAST",text:"<strong>Monitor demand</strong> increased 35% this week — consider promotional pricing.",sub:"Demand Surge · 7-Day Window"},
+  {icon:"indian-rupee",iconBg:"bg-primary-soft",iconClass:"text-primary",priority:"medium",priorityLabel:"PROJECTION",text:"Expected monthly revenue: <strong>₹7,20,000</strong> at current velocity.",sub:"Revenue Projection · Monthly Forecast"},
+];
+function renderAISalesRecs() {
+  document.getElementById("aiSalesRecs").innerHTML = aiSalesRecs.map(r => `
+    <div className="ai-rec-card">
+      <div className="ai-rec-icon ${r.iconBg}"><i data-lucide="${r.icon}" className="${r.iconClass}"></i></div>
+      <div className="ai-rec-body" style="flex:1;">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+          <span className="priority-badge priority-${r.priority}">${r.priorityLabel}</span>
+        </div>
+        <p>${r.text}</p>
+        <small>${r.sub}</small>
+      </div>
+    </div>
+  `).join('');
+  lucide.createIcons();
+}
+
+// ── Sales Activity Timeline ──
+const timelineData = [
+  {icon:"file-plus",color:"#10b981",bg:"rgba(16,185,129,.1)",label:"Invoice Generated",desc:"INV-2026-001 created for Priya Sharma — ₹14,160","time":"Today, 10:22 AM"},
+  {icon:"check-circle",color:"#2563eb",bg:"rgba(37,99,235,.1)",label:"Payment Received",desc:"₹14,344 received from Amit Patel via Bank Transfer","time":"Today, 09:15 AM"},
+  {icon:"shopping-bag",color:"#8b5cf6",bg:"rgba(139,92,246,.1)",label:"Order Completed",desc:"10 × Ergonomic Mesh Chair — Rajesh Kumar","time":"Yesterday, 04:30 PM"},
+  {icon:"user-plus",color:"#f59e0b",bg:"rgba(245,158,11,.1)",label:"Customer Added",desc:"Sunita Devi onboarded — Devi Enterprises, Mumbai","time":"Yesterday, 02:00 PM"},
+  {icon:"rotate-ccw",color:"#ef4444",bg:"rgba(239,68,68,.1)",label:"Refund Issued",desc:"₹2,000 refund to Rajesh Kumar for damaged Chair","time":"2 days ago"},
+];
+function renderTimeline() {
+  document.getElementById("salesTimeline").innerHTML = timelineData.map(t => `
+    <div className="timeline-item">
+      <div className="timeline-dot" style="background:${t.bg};">
+        <i data-lucide="${t.icon}" style="color:${t.color};width:13px;height:13px;"></i>
+      </div>
+      <div className="timeline-body">
+        <strong>${t.label}</strong>
+        <p>${t.desc}</p>
+        <time>${t.time}</time>
+      </div>
+    </div>
+  `).join('');
+  lucide.createIcons();
+}
+
+// ── Filters & Event Listeners ──
+["invSearch","statusFilter","methodFilter","catFilter","dateFrom","dateTo","sortFilter"].forEach(id => {
+  document.getElementById(id)?.addEventListener("input",renderSalesTable);
+  document.getElementById(id)?.addEventListener("change",renderSalesTable);
+});
+document.getElementById("resetFilters").addEventListener("click",()=>{
+  ["invSearch","statusFilter","methodFilter","catFilter","dateFrom","dateTo","sortFilter","calendarPicker"].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=""; });
+  renderSalesTable();
+});
+document.getElementById("filterOverdueBtn").addEventListener("click",()=>{
+  document.getElementById("statusFilter").value="Overdue";
+  renderSalesTable();
+  showToast("Filter Active","Showing overdue invoices only.","warning");
+});
+document.getElementById("exportSalesBtn").addEventListener("click",()=>{
+  const csv = "Invoice,Customer,Amount,Status,Date\n" + state.invoices.map(i=>`${i.id},${i.customer},${i.amount},${i.status},${i.date}`).join("\n");
+  const a=document.createElement("a"); a.href="data:text/csv;charset=utf-8,"+encodeURIComponent(csv);
+  a.download="sales.csv"; a.click();
+  showToast("Exported","Sales CSV downloaded.","success");
+});
+document.getElementById("exportCsvBtn").addEventListener("click",()=>{
+  document.getElementById("exportSalesBtn").click();
+});
+
+// Calendar Quick Buttons
+document.getElementById("calendarPicker").addEventListener("change", renderSalesTable);
+
+document.getElementById("calTodayBtn").addEventListener("click", () => {
+  document.getElementById("calendarPicker").value = new Date().toISOString().substring(0, 10);
+  renderSalesTable();
+});
+document.getElementById("calYesterdayBtn").addEventListener("click", () => {
+  const yest = new Date(Date.now() - 86400000).toISOString().substring(0, 10);
+  document.getElementById("calendarPicker").value = yest;
+  renderSalesTable();
+});
+document.getElementById("calClearBtn").addEventListener("click", () => {
+  document.getElementById("calendarPicker").value = "";
+  renderSalesTable();
+});
+
+// ── Modal helpers ──
+function openModal(id) { document.getElementById(id).classList.add("open"); }
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+document.querySelectorAll("[data-close-modal]").forEach(btn=>btn.addEventListener("click",()=>closeModal(btn.dataset.closeModal)));
+
+// ── Sidebar Collapse ──
+const sidebarEl = document.getElementById("sidebar");
+const mainWrap  = document.getElementById("mainWrapper");
+const collapseBtn = document.getElementById("sidebarCollapseBtn");
+if(collapseBtn) {
+  if(localStorage.getItem("agent_ceo_sidebar_collapsed")==="true") {
+    sidebarEl.classList.add("collapsed"); mainWrap.classList.add("expanded");
+    document.getElementById("sidebarCollapseIcon").setAttribute("data-lucide","chevron-right"); lucide.createIcons();
+  }
+  collapseBtn.addEventListener("click",()=>{
+    sidebarEl.classList.toggle("collapsed");
+    const c=sidebarEl.classList.contains("collapsed");
+    mainWrap.classList.toggle("expanded",c);
+    document.getElementById("sidebarCollapseIcon").setAttribute("data-lucide",c?"chevron-right":"chevron-left");
+    lucide.createIcons();
+    localStorage.setItem("agent_ceo_sidebar_collapsed",c);
+  });
+}
+
+// ── Logout ──
+document.getElementById("logoutBtn").addEventListener("click", () => {
+  localStorage.removeItem("agent_ceo_active_login");
+  window.location.href = "login.html";
+});
+
+// ── Theme Toggle ──
+document.getElementById("themeToggleBtn").addEventListener("click",()=>{
+  const next=document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark";
+  document.documentElement.setAttribute("data-theme",next);
+  localStorage.setItem("agent_ceo_theme",next);
+});
+
+// ── Toast ──
+function showToast(title,message,type="info") {
+  const c=document.getElementById("toastContainer");
+  const t=document.createElement("div"); t.className=`toast ${type}`;
+  const icons={success:"check-circle",danger:"alert-circle",info:"info",warning:"alert-triangle"};
+  t.innerHTML=`<div className="toast-icon"><i data-lucide="${icons[type]||'info'}"></i></div><div className="toast-content"><div className="toast-title">${title}</div><div className="toast-message">${message}</div></div><button className="toast-close">&times;</button>`;
+  c.appendChild(t); lucide.createIcons();
+  setTimeout(()=>t.classList.add("show"),10);
+  t.querySelector(".toast-close").addEventListener("click",()=>{ t.classList.remove("show"); setTimeout(()=>t.remove(),300); });
+  setTimeout(()=>{ t.classList.remove("show"); setTimeout(()=>t.remove(),300); },4500);
+}
+
+// ── Mobile Menu ──
+document.getElementById("mobileMenuBtn").addEventListener("click",()=>sidebarEl.classList.toggle("open"));
+
+// ── Init ──
+loadState();
+const savedTheme = localStorage.getItem("agent_ceo_theme");
+if(savedTheme) document.documentElement.setAttribute("data-theme",savedTheme);
+
+renderSalesTable();
+renderBestSelling();
+renderTopCustomers();
+renderAISalesRecs();
+renderTimeline();
+lucide.createIcons();
+</script>
+</body>
+</html>

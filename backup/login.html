@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — Agent CEO AI</title>
+  <!-- SEO & Icons -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>👔</text></svg>">
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="auth.css">
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+  <!-- Floating Theme Switcher -->
+  <div className="auth-theme-wrap">
+    <button className="theme-toggle-btn" id="themeToggleBtn" title="Switch Theme">
+      <i data-lucide="moon" className="dark-icon"></i>
+      <i data-lucide="sun" className="light-icon"></i>
+    </button>
+  </div>
+
+  <div className="auth-split-layout">
+    
+    <!-- LEFT PANEL: Illustration + Taglines -->
+    <div className="left-section">
+      <div className="left-header">
+        <a href="index.html" className="logo">
+          <span className="logo-emoji">👔</span>
+          <span className="logo-text">Agent CEO</span>
+        </a>
+      </div>
+      
+      <div className="left-content">
+        <!-- Interactive Visual Nodes -->
+        <div className="ai-illustration-canvas">
+          <svg className="illustration-svg-links">
+            <line x1="130" y1="120" x2="53" y2="38"></line>
+            <line x1="130" y1="120" x2="207" y2="43"></line>
+            <line x1="130" y1="120" x2="68" y2="198"></line>
+            <line x1="130" y1="120" x2="198" y2="198"></line>
+          </svg>
+          <div className="canvas-center-ai">🤖</div>
+          <div className="orbiting-node node-analytics" title="Real-time Analytics"><i data-lucide="layout-dashboard"></i></div>
+          <div className="orbiting-node node-inventory" title="Inventory Sync"><i data-lucide="package"></i></div>
+          <div className="orbiting-node node-finance" title="Expense Registry"><i data-lucide="credit-card"></i></div>
+          <div className="orbiting-node node-sales" title="Billing Ledger"><i data-lucide="receipt"></i></div>
+        </div>
+
+        <h2 className="left-headline">Welcome Back to Agent CEO AI</h2>
+        <p className="left-desc">
+          Accelerate your operational throughput. Log bank invoices, reconcile inventories, and forecast revenue margins simply by messaging our CEO Agent.
+        </p>
+      </div>
+
+      <div className="left-footer">
+        <span>Supervised Action Engine &bull; Mapped with AES-256 standard protocols</span>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL: Center Card Form -->
+    <div className="right-section">
+      <div className="auth-card">
+        
+        <div className="card-header">
+          <h2 className="card-title font-poppins">Sign In</h2>
+          <p className="card-subtitle">Enter your credentials to launch your co-pilot</p>
+        </div>
+
+        <form id="loginForm" novalidate>
+          <!-- Email Input -->
+          <div className="form-group">
+            <label for="loginEmail">Email Address</label>
+            <input type="email" id="loginEmail" className="form-control" placeholder="name@company.com" required>
+            <span className="validation-error-msg" id="emailError">Please enter a valid business email address.</span>
+          </div>
+
+          <!-- Password Input -->
+          <div className="form-group">
+            <label for="loginPassword">Password</label>
+            <div className="password-input-wrap">
+              <input type="password" id="loginPassword" className="form-control password-control" placeholder="••••••••" required>
+              <button type="button" className="password-toggle-btn" id="passwordToggleBtn" aria-label="Toggle Password Visibility">
+                <i data-lucide="eye" id="passwordEyeIcon"></i>
+              </button>
+            </div>
+            <span className="validation-error-msg" id="passwordError">Password must contain at least 6 characters.</span>
+          </div>
+
+          <!-- Options Checkboxes -->
+          <div className="form-options-row">
+            <label className="checkbox-wrap">
+              <input type="checkbox" id="rememberMe">
+              <span>Remember this session</span>
+            </label>
+            <a href="#" className="forgot-link" id="forgotBtn">Forgot Password?</a>
+          </div>
+
+          <!-- Primary Submit Button -->
+          <button type="submit" className="btn btn-primary" id="submitBtn">
+            <span>Launch Dashboard</span>
+            <span className="spinner" id="btnSpinner"></span>
+          </button>
+        </form>
+
+        <div className="auth-divider">Or continue with</div>
+
+        <!-- Social SSO stack -->
+        <div className="sso-buttons-stack">
+          <button className="btn btn-sso" id="googleSsoBtn">
+            <svg className="sso-icon" viewBox="0 0 24 24">
+              <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+              <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.77c-.98.66-2.23 1.06-3.72 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+              <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"/>
+              <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+            </svg>
+            <span>Google Account</span>
+          </button>
+          <button className="btn btn-sso" id="microsoftSsoBtn">
+            <svg className="sso-icon" viewBox="0 0 23 23">
+              <path fill="#f35325" d="M0 0h11v11H0z"/>
+              <path fill="#81bc06" d="M12 0h11v11H12z"/>
+              <path fill="#05a6f0" d="M0 12h11v11H0z"/>
+              <path fill="#ffba08" d="M12 12h11v11H12z"/>
+            </svg>
+            <span>Microsoft SSO</span>
+          </button>
+        </div>
+
+        <div className="auth-redirect-footer">
+          <span>Don't have an account?</span>
+          <a href="signup.html">Sign Up</a>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      if (window.lucide) lucide.createIcons();
+
+      // Theme toggle initialization
+      const themeToggleBtn = document.getElementById("themeToggleBtn");
+      
+      const applyTheme = (theme) => {
+        document.documentElement.setAttribute("data-theme", theme);
+        localStorage.setItem("agent_ceo_theme", theme);
+      };
+
+      themeToggleBtn.addEventListener("click", () => {
+        const currentTheme = document.documentElement.getAttribute("data-theme");
+        const nextTheme = currentTheme === "dark" ? "light" : "dark";
+        applyTheme(nextTheme);
+      });
+
+      const savedTheme = localStorage.getItem("agent_ceo_theme");
+      if (savedTheme) {
+        applyTheme(savedTheme);
+      }
+
+      // Password visibility toggler
+      const passwordInput = document.getElementById("loginPassword");
+      const passwordToggleBtn = document.getElementById("passwordToggleBtn");
+      const passwordIcon = document.getElementById("passwordEyeIcon");
+
+      passwordToggleBtn.addEventListener("click", () => {
+        const isPassword = passwordInput.getAttribute("type") === "password";
+        passwordInput.setAttribute("type", isPassword ? "text" : "password");
+        passwordIcon.setAttribute("data-lucide", isPassword ? "eye-off" : "eye");
+        lucide.createIcons();
+      });
+
+      // Simple click handlers for mock SSO and Forgot password
+      document.getElementById("forgotBtn").addEventListener("click", (e) => {
+        e.preventDefault();
+        alert("Password recovery link dispatched to your registered address.");
+      });
+
+      document.getElementById("googleSsoBtn").addEventListener("click", () => {
+        mockSsoLogin("Google");
+      });
+
+      document.getElementById("microsoftSsoBtn").addEventListener("click", () => {
+        mockSsoLogin("Microsoft");
+      });
+
+      function mockSsoLogin(provider) {
+        const email = prompt(`Log in using ${provider} account:`, "ceo@mybusiness.com");
+        if (email) {
+          // Pre-populate and log in
+          document.getElementById("loginEmail").value = email;
+          document.getElementById("loginPassword").value = "sso_dummy_pwd";
+          document.getElementById("loginForm").dispatchEvent(new Event("submit"));
+        }
+      }
+
+      // Form validation & submission simulator
+      const form = document.getElementById("loginForm");
+      const submitBtn = document.getElementById("submitBtn");
+      const btnSpinner = document.getElementById("btnSpinner");
+      const emailInput = document.getElementById("loginEmail");
+      const emailError = document.getElementById("emailError");
+      const passwordError = document.getElementById("passwordError");
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+
+        // Reset errors
+        emailInput.classList.remove("error");
+        passwordInput.classList.remove("error");
+        emailError.style.display = "none";
+        passwordError.style.display = "none";
+
+        let isValid = true;
+
+        // Verify Email structure
+        const emailVal = emailInput.value.trim();
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(emailVal)) {
+          emailInput.classList.add("error");
+          emailError.style.display = "block";
+          isValid = false;
+        }
+
+        // Verify Password length
+        const pwdVal = passwordInput.value;
+        if (pwdVal.length < 6) {
+          passwordInput.classList.add("error");
+          passwordError.style.display = "block";
+          isValid = false;
+        }
+
+        if (isValid) {
+          // Trigger mock submit animation state
+          submitBtn.disabled = true;
+          btnSpinner.style.display = "inline-block";
+          submitBtn.querySelector("span:not(.spinner)").innerText = "Authenticating...";
+
+          // Save login details to trigger welcome toasts on dashboard
+          localStorage.setItem("agent_ceo_active_login", JSON.stringify({
+            email: emailVal,
+            timestamp: Date.now()
+          }));
+
+          setTimeout(() => {
+            // Redirect to main ERP catalog dashboard
+            window.location.href = "dashboard.html";
+          }, 1500);
+        }
+      });
+    });
+  </script>
+</body>
+</html>

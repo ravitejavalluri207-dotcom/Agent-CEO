@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <script>
+    if (!localStorage.getItem("agent_ceo_active_login")) {
+      window.location.href = "login.html";
+    }
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Assistant — Agent CEO AI</title>
+  <meta name="description" content="Your intelligent business assistant. Manage inventory, sales, finance, customers and finance through natural conversation.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>👔</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="pages.css">
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+<div className="app-container">
+
+  <!-- Mobile nav bar -->
+  <div className="mobile-nav-bar">
+    <button className="mobile-menu-toggle" id="mobileMenuBtn"><i data-lucide="menu"></i></button>
+    <div className="mobile-logo"><div className="logo-icon">👔</div><span className="logo-text">Agent CEO</span></div>
+    <button className="mobile-ai-toggle" id="mobileRightToggleBtn" aria-label="Toggle Stats Panel">
+      <i data-lucide="bar-chart-2"></i>
+    </button>
+  </div>
+
+  <!-- Collapsible Left App Sidebar -->
+  <aside className="sidebar" id="sidebar">
+    <div className="sidebar-brand">
+      <div className="logo">
+        <div className="logo-icon-wrap"><span className="logo-emoji">👔</span></div>
+        <div className="logo-info">
+          <h1 className="logo-title">Agent CEO</h1>
+          <span className="logo-tagline">Business OS</span>
+        </div>
+      </div>
+    </div>
+    <nav className="sidebar-menu">
+      <div className="menu-label">Operations</div>
+      <a href="dashboard.html" className="menu-item"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></a>
+      <a href="ai-assistant.html" className="menu-item active"><i data-lucide="bot"></i><span>AI Assistant</span><span className="badge badge-primary">LIVE</span></a>
+      <a href="inventory.html" className="menu-item"><i data-lucide="package"></i><span>Inventory</span></a>
+      <a href="sales.html" className="menu-item"><i data-lucide="receipt"></i><span>Sales</span></a>
+      <a href="customers.html" className="menu-item"><i data-lucide="users"></i><span>Customers</span></a>
+      <a href="finance.html" className="menu-item"><i data-lucide="credit-card"></i><span>Finance</span></a>
+      <a href="dashboard.html#view-reports" className="menu-item"><i data-lucide="bar-chart-2"></i><span>Reports</span></a>
+      <a href="dashboard.html#view-marketing" className="menu-item"><i data-lucide="megaphone"></i><span>Marketing</span></a>
+      <a href="dashboard.html#view-settings" className="menu-item"><i data-lucide="settings"></i><span>Settings</span></a>
+    </nav>
+    <button className="sidebar-collapse-btn" id="sidebarCollapseBtn">
+      <i data-lucide="chevron-left" id="sidebarCollapseIcon"></i>
+      <span>Collapse Sidebar</span>
+    </button>
+    <div className="sidebar-footer" style="display:flex; align-items:center; justify-content:space-between; width:100%;">
+      <div className="user-profile">
+        <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=150&q=80" alt="Avatar" className="avatar">
+        <div className="user-info">
+          <span className="user-name" id="sidebarUserName">Ravi Kumar</span>
+          <span className="user-role">Owner & Founder</span>
+        </div>
+      </div>
+      <button className="act-btn" id="logoutBtn" title="Log Out" style="border:none; background:transparent; color:var(--text-secondary); cursor:pointer; margin-right: 10px;"><i data-lucide="log-out" style="width:16px;height:16px;"></i></button>
+    </div>
+  </aside>
+
+  <!-- Main Wrapper -->
+  <div className="main-wrapper">
+    <!-- Top Header -->
+    <header className="top-header">
+      <div className="header-left">
+        <button className="icon-btn" id="historyToggleBtn" style="margin-right:10px;" title="Toggle Chat History">
+          <i data-lucide="sidebar"></i>
+        </button>
+        <div className="header-search-wrap">
+          <i data-lucide="search" className="search-icon"></i>
+          <input type="text" placeholder="Search conversations, commands...">
+        </div>
+      </div>
+      <div className="header-right">
+        <div className="business-selector-wrap">
+          <select className="business-select"><option>My Business</option><option>Sandbox</option></select>
+        </div>
+        <button className="icon-notification-btn" title="Notifications"><i data-lucide="bell"></i><span className="notif-badge"></span></button>
+        <button className="theme-toggle-header-btn" id="themeToggleBtn" title="Toggle Theme">
+          <i data-lucide="moon" className="dark-icon"></i>
+          <i data-lucide="sun" className="light-icon"></i>
+        </button>
+        <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=150&q=80" alt="Avatar" className="avatar avatar-sm">
+      </div>
+    </header>
+
+    <!-- 3-Panel ChatGPT Layout Viewport -->
+    <div className="assistant-page-container">
+      
+      <!-- Panel 1: Chat History Left Panel -->
+      <aside className="chat-history-sidebar" id="chatHistorySidebar">
+        <div className="history-header">
+          <button className="btn btn-primary w-full flex-center gap-2" id="newChatBtn" style="justify-content: center; font-size: 0.82rem; padding: 10px;">
+            <i data-lucide="plus" style="width: 14px; height:14px;"></i>
+            <span>New Chat</span>
+          </button>
+        </div>
+        <div className="history-list-container">
+          <div>
+            <div className="history-section-title">Pinned Chats</div>
+            <a className="history-item active">
+              <i data-lucide="pin" className="text-primary"></i>
+              <span>📊 Weekly Business Health</span>
+            </a>
+            <a className="history-item">
+              <i data-lucide="pin" className="text-primary"></i>
+              <span>⚠️ Safety Stock Check</span>
+            </a>
+            <a className="history-item">
+              <i data-lucide="pin" className="text-primary"></i>
+              <span>💸 Cost Reduction Review</span>
+            </a>
+          </div>
+          <div>
+            <div className="history-section-title">Recent Conversations</div>
+            <a className="history-item">
+              <i data-lucide="message-square"></i>
+              <span>Acme Corp Invoice INV-01</span>
+            </a>
+            <a className="history-item">
+              <i data-lucide="message-square"></i>
+              <span>Record sales log entry</span>
+            </a>
+            <a className="history-item">
+              <i data-lucide="message-square"></i>
+              <span>Audit slow stock categories</span>
+            </a>
+            <a className="history-item">
+              <i data-lucide="message-square"></i>
+              <span>Weekend growth forecasting</span>
+            </a>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Panel 2: Chat Center Column -->
+      <main className="chat-center-panel">
+        
+        <!-- Welcome Chat Title Header -->
+        <div className="chat-topbar" style="border-bottom: 1px solid var(--border); background-color: var(--card-bg);">
+          <div className="chat-topbar-identity">
+            <div className="ai-avatar-ring">👔</div>
+            <div>
+              <strong style="font-size:0.95rem;color:var(--text); font-family: var(--font-headings);">Agent CEO AI</strong>
+              <div style="font-size:0.75rem;color:var(--text-muted);">
+                Chief Executive Copilot <span className="ai-online-dot"></span>
+              </div>
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <button className="chat-action-btn" title="Voice Assist Mode" id="voiceToggleBtn"><i data-lucide="mic"></i></button>
+            <button className="chat-action-btn" title="Clear Conversation" id="clearChatBtn"><i data-lucide="trash-2"></i></button>
+          </div>
+        </div>
+
+        <!-- Scrollable messages container -->
+        <div className="chat-messages-area" id="chatMessages" style="background-color: var(--background);">
+          <!-- Dynamic welcome bubble -->
+          <div className="msg-row">
+            <div className="msg-avatar ai-av">👔</div>
+            <div>
+              <div className="msg-bubble ai">
+                <h3 className="font-poppins" style="font-size: 1.15rem; font-weight: 700; margin-bottom: 8px;">Hello Ravi 👋</h3>
+                I'm your <strong>AI CEO</strong>. I supervise stock levels, record invoices, analyze ledger costs, and reconcile cash logs.<br><br>
+                How can I help your business today?
+              </div>
+              <div className="msg-time">Just now</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chat Input Form -->
+        <div className="chat-input-container">
+          <div className="chat-input-glow-wrap">
+            <textarea className="chat-textarea" id="chatInput" placeholder="Send a message to your AI CEO... (e.g., 'Record sale of ₹12,000 for Priya Sharma', 'Forecast demand for next weekend')"></textarea>
+            <div className="chat-input-actions-bar">
+              <div className="chat-input-actions-left">
+                <button className="chat-action-btn" id="fileUploadBtn" title="Upload Invoices or Bills"><i data-lucide="paperclip"></i></button>
+                <button className="chat-action-btn" id="voiceModeBtn" title="Speak to AI CEO"><i data-lucide="mic"></i></button>
+                <button className="chat-action-btn" id="emojiBtn" title="Insert Emoji"><i data-lucide="smile"></i></button>
+              </div>
+              <button className="chat-send-btn" id="chatSendBtn" title="Send Directive"><i data-lucide="arrow-up"></i></button>
+            </div>
+          </div>
+          
+          <!-- Suggested Prompt chips -->
+          <div className="suggested-prompts" style="border:none; padding: 12px 0 0 0;">
+            <div className="prompt-chips" id="promptChips">
+              <button className="prompt-chip" data-prompt="Record sale of ₹5,000 for Priya Sharma">💰 Record Sale</button>
+              <button className="prompt-chip" data-prompt="Generate invoice for Amit Patel">🧾 Generate Invoice</button>
+              <button className="prompt-chip" data-prompt="Show today's profit summary">📊 Today's Profit</button>
+              <button className="prompt-chip" data-prompt="List pending payments due">⏳ Pending Payments</button>
+              <button className="prompt-chip" data-prompt="Check inventory safety stock report">📦 Inventory Report</button>
+              <button className="prompt-chip" data-prompt="Which products need restocking?">⚠️ Low Stock Alerts</button>
+              <button className="prompt-chip" data-prompt="Forecast sales demand for the weekend">📈 Forecast Sales</button>
+              <button className="prompt-chip" data-prompt="Create marketing post for Basmati Rice">✍️ Marketing Post</button>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- Panel 3: Stats & Quick Tools Right Panel -->
+      <aside className="chat-right-panel" id="chatRightPanel">
+        <!-- Circular Health Progress -->
+        <div className="card glass-panel" style="padding:16px;">
+          <h4 style="font-size:0.75rem; text-transform:uppercase; color:var(--text-muted); font-weight:700; margin-bottom:12px;">Business Health</h4>
+          <div className="health-score-display" style="padding:12px 0 4px; display:flex; align-items:center; justify-content:center; gap:16px;">
+            <div className="health-score-number" style="font-size:3.2rem;" id="rightHealthScore">92</div>
+            <div style="text-align:left;">
+              <span className="badge badge-success" style="font-size:0.65rem;">Excellent</span>
+              <p style="font-size:0.75rem; color:var(--text-secondary); margin-top:2px;">Reconciled Index</p>
+            </div>
+          </div>
+          <div className="progress-bar-track" style="height:5px; margin-top:8px;">
+            <div className="progress-bar-fill green" style="width:92%;"></div>
+          </div>
+        </div>
+
+        <!-- Snapshots Grid -->
+        <div className="card glass-panel" style="padding:16px;">
+          <h4 style="font-size:0.75rem; text-transform:uppercase; color:var(--text-muted); font-weight:700; margin-bottom:12px;">Today's Snapshot</h4>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:0.8rem; color:var(--text-secondary);">💰 Today's Sales</span>
+              <strong style="font-size:0.85rem; color:var(--emerald);" id="rightTodaySales">₹24,580</strong>
+            </div>
+            <div className="divider" style="margin:4px 0;"></div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:0.8rem; color:var(--text-secondary);">📈 Today's Profit</span>
+              <strong style="font-size:0.85rem; color:var(--primary);" id="rightTodayProfit">₹16,160</strong>
+            </div>
+            <div className="divider" style="margin:4px 0;"></div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:0.8rem; color:var(--text-secondary);">⏳ Pending Due</span>
+              <strong style="font-size:0.85rem; color:var(--orange);" id="rightPendingPayments">₹38,200</strong>
+            </div>
+            <div className="divider" style="margin:4px 0;"></div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:0.8rem; color:var(--text-secondary);">⚠️ Low Stock</span>
+              <span className="badge badge-warning" id="rightLowStockCount" style="font-size:0.7rem; padding: 2px 6px;">6 items</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Alerts -->
+        <div className="card glass-panel" style="padding:16px;">
+          <h4 style="font-size:0.75rem; text-transform:uppercase; color:var(--text-muted); font-weight:700; margin-bottom:10px;">Active Alerts</h4>
+          <div style="display:flex; flex-direction:column; gap:8px;" id="rightAlertsList">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Quick AI Tools -->
+        <div className="card glass-panel" style="padding:16px;">
+          <h4 style="font-size:0.75rem; text-transform:uppercase; color:var(--text-muted); font-weight:700; margin-bottom:12px;">Quick AI Tools</h4>
+          <div className="quick-tools-grid">
+            <button className="quick-tool-btn" data-prompt="Generate executive sales audit report">
+              <i data-lucide="file-text"></i> Generate Report
+            </button>
+            <button className="quick-tool-btn" data-prompt="Forecast sales demand for the upcoming week">
+              <i data-lucide="trending-up"></i> Forecast Sales
+            </button>
+            <button className="quick-tool-btn" data-prompt="Analyze slow-moving inventory stock">
+              <i data-lucide="package"></i> Analyze Stock
+            </button>
+            <button className="quick-tool-btn" data-prompt="Give me CRM customer insights for Rajesh Kumar">
+              <i data-lucide="users"></i> Customer Insights
+            </button>
+            <button className="quick-tool-btn" data-prompt="Analyze this week's operational expenses">
+              <i data-lucide="credit-card"></i> Expense Analysis
+            </button>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </div>
+</div>
+
+<!-- VOICE MODE GLOW OVERLAY -->
+<div className="voice-overlay" id="voiceOverlay">
+  <div className="ai-avatar-ring" style="width: 70px; height: 70px; font-size: 2.2rem; border-radius: 20px; box-shadow: 0 10px 30px rgba(37,99,235,0.4);">👔</div>
+  <div className="voice-status-title" id="voiceOverlayTitle">Listening...</div>
+  <div className="voice-status-sub" id="voiceOverlaySub">Say something to your AI CEO</div>
+  
+  <div className="voice-wave-container" id="voiceWaveform">
+    <div className="voice-wave-bar"></div>
+    <div className="voice-wave-bar"></div>
+    <div className="voice-wave-bar"></div>
+    <div className="voice-wave-bar"></div>
+    <div className="voice-wave-bar"></div>
+    <div className="voice-wave-bar"></div>
+    <div className="voice-wave-bar"></div>
+    <div className="voice-wave-bar"></div>
+  </div>
+
+  <button className="voice-close-btn" id="voiceCloseBtn" title="Cancel voice input">
+    <i data-lucide="x" style="width:24px; height:24px;"></i>
+  </button>
+</div>
+
+<!-- FILE UPLOAD DIALOG -->
+<div className="modal-overlay" id="fileUploadModal">
+  <div className="modal-card">
+    <div className="modal-header">
+      <h3 className="modal-title font-poppins">Upload Business Files</h3>
+      <button className="modal-close" data-close-modal="fileUploadModal"><i data-lucide="x"></i></button>
+    </div>
+    <div className="modal-body">
+      <div className="receipt-upload-box" id="fileDragArea" style="padding: 30px 20px; border: 2px dashed var(--border); border-radius:12px; text-align:center; cursor:pointer; background:var(--grey-soft);">
+        <i data-lucide="upload-cloud" className="upload-icon text-primary font-pulse" style="width:36px; height:36px; margin-bottom:12px;"></i>
+        <div className="upload-text" style="font-weight:600; font-size:0.9rem; color:var(--text);">Drag invoices, bills, or spreadsheets here</div>
+        <div className="upload-sub" style="font-size:0.75rem; color:var(--text-secondary); margin-top:4px;">Supports PDF, CSV, Excel files. AI will auto-process contents.</div>
+        <input type="file" id="assistantFileInput" style="display:none;" accept="text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf">
+      </div>
+      
+      <!-- Uploading state simulation -->
+      <div id="fileUploadProgress" style="display:none; margin-top:20px;">
+        <div style="display:flex; justify-content:space-between; font-size:0.8rem; margin-bottom:6px;">
+          <span id="uploadingFileName" style="font-weight:600; color:var(--text);">invoice_aws_301.pdf</span>
+          <span id="uploadProgressPct" style="font-weight:700; color:var(--primary);">35%</span>
+        </div>
+        <div className="progress-bar-track">
+          <div className="progress-bar-fill" id="uploadProgressBarFill" style="width: 35%;"></div>
+        </div>
+        <p id="uploadProgressStatus" style="font-size:0.72rem; color:var(--text-secondary); margin-top:6px; text-align:center; font-style:italic;">Uploading file to secure vault...</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOASTS CONTAINER -->
+<div className="toast-container" id="toastContainer"></div>
+
+<!-- Controller Script -->
+<script>
+  // Initialise Icons
+  lucide.createIcons();
+
+  // Shared state references
+  let state = {};
+  
+  function loadState() {
+    const localData = localStorage.getItem("agent_ceo_state");
+    if (localData) {
+      try {
+        state = JSON.parse(localData);
+      } catch (e) {
+        state = {};
+      }
+    }
+  }
+
+  function saveState() {
+    localStorage.setItem("agent_ceo_state", JSON.stringify(state));
+  }
+
+  function logAction(text, category, amount, exec = "AI CEO", ref = "SYS-" + Math.floor(Math.random() * 900 + 100)) {
+    const timestamp = new Date().toISOString().replace('T', ' ').substring(0, 16);
+    if (!state.logs) state.logs = [];
+    state.logs.unshift({ text, ref, category, amount, exec, time: timestamp });
+    if (state.logs.length > 50) state.logs.pop();
+    saveState();
+  }
+
+  function formatCurrency(val) {
+    return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(val);
+  }
+
+  // Sync side panels info based on actual dynamic stats
+  function syncStatsPanel() {
+    loadState();
+    if (!state.invoices) return;
+
+    const todayStr = new Date().toISOString().substring(0, 10);
+    
+    // Compute stats
+    const todaySales = state.invoices
+      .filter(i => i.date === todayStr && i.status === "Paid")
+      .reduce((sum, i) => sum + i.amount, 0);
+
+    const todayExpenses = state.expenses
+      .filter(e => e.date === todayStr)
+      .reduce((sum, e) => sum + e.amount, 0);
+
+    const todayProfit = todaySales - todayExpenses;
+
+    const pendingPayments = state.invoices
+      .filter(i => i.status !== "Paid")
+      .reduce((sum, i) => sum + i.amount, 0);
+
+    const lowStockProducts = state.products.filter(p => p.quantity <= 5);
+
+    // Render snapshot
+    document.getElementById("rightTodaySales").innerText = formatCurrency(todaySales);
+    document.getElementById("rightTodayProfit").innerText = formatCurrency(todayProfit);
+    document.getElementById("rightPendingPayments").innerText = formatCurrency(pendingPayments);
+    
+    const lowStockBadge = document.getElementById("rightLowStockCount");
+    lowStockBadge.innerText = `${lowStockProducts.length} item${lowStockProducts.length === 1 ? "" : "s"}`;
+    lowStockBadge.className = `badge ${lowStockProducts.length > 0 ? "badge-danger" : "badge-success"}`;
+
+    // Render active warnings list
+    const alertsList = document.getElementById("rightAlertsList");
+    alertsList.innerHTML = "";
+
+    let hasAlerts = false;
+    
+    if (lowStockProducts.length > 0) {
+      hasAlerts = true;
+      const lowStockNames = lowStockProducts.map(p => p.name).slice(0, 2).join(", ");
+      const alertDiv = document.createElement("div");
+      alertDiv.className = "ai-insight-item";
+      alertDiv.style.padding = "6px 0";
+      alertDiv.innerHTML = `
+        <div className="ai-insight-icon bg-red-soft"><i data-lucide="alert-triangle" className="text-danger" style="width:14px;height:14px;"></i></div>
+        <div className="ai-insight-body">
+          <p style="font-size:0.78rem;"><strong>Low Stock Alert:</strong> ${lowStockNames} falling below threshold.</p>
+        </div>
+      `;
+      alertsList.appendChild(alertDiv);
+    }
+
+    const overdueInvoices = state.invoices.filter(i => i.status === "Overdue");
+    if (overdueInvoices.length > 0) {
+      hasAlerts = true;
+      const alertDiv = document.createElement("div");
+      alertDiv.className = "ai-insight-item";
+      alertDiv.style.padding = "6px 0";
+      alertDiv.innerHTML = `
+        <div className="ai-insight-icon bg-orange-soft"><i data-lucide="clock" className="text-orange" style="width:14px;height:14px;"></i></div>
+        <div className="ai-insight-body">
+          <p style="font-size:0.78rem;"><strong>Overdue Invoices:</strong> ${overdueInvoices.length} invoices are past due terms.</p>
+        </div>
+      `;
+      alertsList.appendChild(alertDiv);
+    }
+
+    if (!hasAlerts) {
+      alertsList.innerHTML = `<p style="font-size:0.78rem; color:var(--text-secondary); text-align:center; font-style:italic; padding:10px 0;">All channels operating optimal.</p>`;
+    } else {
+      lucide.createIcons();
+    }
+  }
+
+  // Conversational response mappings
+  const aiResponses = {
+    help: "I'm fully active. Current commands you can request:\n\n* **Record sale of [amount] for [customer]** - Logs a paid invoice\n* **Generate invoice for [customer]** - Generates an unpaid invoice\n* **Show today's profit / sales / expenses** - Prints current totals\n* **List pending payments due** - Displays list of unpaid accounts\n* **Check inventory safety stock report** - Reviews low stock\n* **Forecast sales demand** - Generates a future projection\n* **Create marketing post for [product]** - Drafts promotion copy",
+    
+    sale: (amount, customer) => `✅ **Sale Recorded!**\n\n* **Customer**: ${customer}\n* **Amount**: ${amount}\n* **Status**: Paid & Recorded\n\nI have created invoice **INV-2026-00${state.invoices.length + 1}**, updated ${customer}'s lifetime value, and reconciled today's sales.`,
+    
+    invoice: (customer) => `🧾 **Invoice Generated!**\n\n* **Invoice ID**: INV-2026-00${state.invoices.length + 1}\n* **Customer**: ${customer}\n* **Terms**: Net 14 Days\n* **Status**: Sent & Pending\n\nI have logged this in the database. What item or amount should I add to the invoice?`,
+    
+    profit: (sales, profit, expenses, pending) => `📊 **Financial Ledger Reconciled**\n\n* 💰 **Today's Sales**: ${sales}\n* 💸 **Today's Expenses**: ${expenses}\n* 📈 **Net Operating Profit**: ${profit}\n* ⏳ **Accounts Receivable**: ${pending}\n\nOur current gross profit margin today computes to **65.7%**, which is optimal. Cash reserve balance is stable.`,
+    
+    pending: (invoices) => {
+      let list = invoices.map((inv, idx) => `${idx + 1}. **${inv.customer.split('(')[0]}** — ${formatCurrency(inv.amount)} (${inv.status}, due ${inv.due})`).join("\n");
+      return `⏳ **Accounts Receivable Ledger**\n\nHere are the unpaid accounts currently pending collection:\n\n${list}\n\nWould you like me to send automated reminders to these clients?`;
+    },
+    
+    inventory: (healthyCount, lowStockProducts) => {
+      let list = lowStockProducts.map(p => `* ⚠️ **${p.name}** — Only **${p.quantity}** left (Safety threshold is 5)`).join("\n");
+      return `📦 **Inventory Safety stock audit**\n\n* Channels Healthy: **${healthyCount} products**\n* Flagged Warning: **${lowStockProducts.length} products**\n\n**Low Stock Items:**\n${list}\n\nI recommend restocking these items before demand rises. Reorder supplies?`;
+    },
+    
+    forecast: `🔮 **Sales Forecast Analysis**\n\nBased on seasonal trends, marketing campaign metrics, and historical logs, we project a **15% lift in sales** this coming weekend.\n\n| Product Category | Projected Lift | Recommendation | | --- | --- | --- |\n| Groceries (Rice/Milk) | +18% | Reorder safety stock before Friday |\n| Furniture | +5% | Normal operations |\n| Electronics | +12% | Monitor high-value checkouts |\n\nOverall Cash Flow outlook is **stable & growing**.`,
+    
+    marketing: (product) => `✍️ **AI-Generated Marketing Copy**\n\nHere is a premium marketing copy for **${product}**:\n\n> "Experience the ultimate in quality with our premium ${product}. Locally sourced, organic, and perfectly packaged to retain fresh goodness. Elevate your everyday meals today! 🌾✨"\n\n**Hashtags**: #PremiumQuality #OrganicLiving #AgentCEOOS #HealthyChoice\n\nWould you like me to schedule this for publication on Instagram & WhatsApp Business channels?`,
+    
+    default: "I have successfully processed your query. I verified the database and reconciled operational records. Everything is running optimal under active monitoring."
+  };
+
+  // Chat message rendering helpers
+  const chatMessages = document.getElementById("chatMessages");
+  const chatInput = document.getElementById("chatInput");
+  const chatSendBtn = document.getElementById("chatSendBtn");
+
+  function formatTime() {
+    return new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function addUserMessage(text) {
+    const div = document.createElement("div");
+    div.className = "msg-row user";
+    div.innerHTML = `
+      <div className="msg-avatar user-av"><i data-lucide="user" style="width:14px;height:14px;"></i></div>
+      <div>
+        <div className="msg-bubble user">${text}</div>
+        <div className="msg-time">${formatTime()}</div>
+      </div>
+    `;
+    chatMessages.appendChild(div);
+    lucide.createIcons();
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
+  function addAIMessage(markdownText) {
+    // Show typing indicator
+    const typingDiv = document.createElement("div");
+    typingDiv.className = "msg-row";
+    typingDiv.innerHTML = `
+      <div className="msg-avatar ai-av">👔</div>
+      <div className="typing-indicator" style="margin-bottom: 24px;">
+        <span className="typing-dot"></span>
+        <span className="typing-dot"></span>
+        <span className="typing-dot"></span>
+      </div>
+    `;
+    chatMessages.appendChild(typingDiv);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+
+    setTimeout(() => {
+      typingDiv.remove();
+      
+      // Parse markdown tables and lists
+      let html = markdownText
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em>$1</em>')
+        .replace(/\n/g, '<br>');
+      
+      // Check for tables
+      if (html.includes('|')) {
+        const rows = markdownText.split('\n').filter(r => r.includes('|'));
+        if (rows.length > 2) {
+          let tableHtml = "<table><thead><tr>";
+          const headers = rows[0].split('|').map(h => h.trim()).filter(h => h);
+          headers.forEach(h => { tableHtml += `<th>${h}</th>`; });
+          tableHtml += "</tr></thead><tbody>";
+          
+          for (let i = 2; i < rows.length; i++) {
+            tableHtml += "<tr>";
+            const cols = rows[i].split('|').map(c => c.trim()).filter(c => c);
+            cols.forEach(c => { tableHtml += `<td>${c}</td>`; });
+            tableHtml += "</tr>";
+          }
+          tableHtml += "</tbody></table>";
+          // Replace raw markdown table representation
+          html = html.replace(/\|[\s\S]*\|/, tableHtml);
+        }
+      }
+
+      const msgDiv = document.createElement("div");
+      msgDiv.className = "msg-row";
+      msgDiv.innerHTML = `
+        <div className="msg-avatar ai-av">👔</div>
+        <div>
+          <div className="msg-bubble ai">${html}</div>
+          <div className="msg-time">${formatTime()}</div>
+        </div>
+      `;
+      chatMessages.appendChild(msgDiv);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }, 1000 + Math.random() * 800);
+  }
+
+  // Parse natural language commands and apply to database state
+  function getResponseAndExec(input) {
+    const text = input.toLowerCase().trim();
+    loadState();
+    
+    // Check overall stats first
+    const todayStr = new Date().toISOString().substring(0, 10);
+    const todaySales = state.invoices
+      .filter(i => i.date === todayStr && i.status === "Paid")
+      .reduce((sum, i) => sum + i.amount, 0);
+
+    const todayExpenses = state.expenses
+      .filter(e => e.date === todayStr)
+      .reduce((sum, e) => sum + e.amount, 0);
+
+    const todayProfit = todaySales - todayExpenses;
+
+    const pendingPayments = state.invoices
+      .filter(i => i.status !== "Paid")
+      .reduce((sum, i) => sum + i.amount, 0);
+
+    // 1. HELP / CAPABILITIES
+    if (text === "help" || text.includes("command") || text === "hi" || text === "hello") {
+      return aiResponses.help;
+    }
+
+    // 2. RECORD SALE
+    if (text.includes("record sale") || text.includes("log sale")) {
+      // Extract amount (matches numbers)
+      const amtMatch = text.match(/₹?(\d+[\d,]*)/);
+      const amount = amtMatch ? parseInt(amtMatch[1].replace(/,/g, '')) : 5000;
+      
+      // Extract customer name
+      let customer = "Priya Sharma";
+      if (text.includes("amit")) customer = "Amit Patel";
+      if (text.includes("rajesh")) customer = "Rajesh Kumar";
+      
+      // Update invoices in state
+      const id = "INV-2026-00" + (state.invoices.length + 1);
+      state.invoices.unshift({
+        id,
+        customer,
+        date: todayStr,
+        due: new Date(Date.now() + 14 * 86400000).toISOString().substring(0, 10),
+        item: "Premium Basmati Rice",
+        qty: 1,
+        rate: amount,
+        amount,
+        status: "Paid"
+      });
+      
+      // update user LTV
+      const c = state.customers.find(cust => cust.name.toLowerCase().includes(customer.toLowerCase().split(' ')[0]));
+      if (c) c.ltv += amount;
+
+      logAction(`Logged sale of ${formatCurrency(amount)} for ${customer}`, "Billing", amount);
+      saveState();
+      syncStatsPanel();
+      showToast("Sale Logged", `Recorded invoice ${id} for ${customer}.`, "success");
+      return aiResponses.sale(formatCurrency(amount), customer);
+    }
+
+    // 3. GENERATE INVOICE
+    if (text.includes("generate invoice") || text.includes("create invoice")) {
+      let customer = "Amit Patel";
+      if (text.includes("priya")) customer = "Priya Sharma";
+      if (text.includes("rajesh")) customer = "Rajesh Kumar";
+
+      const id = "INV-2026-00" + (state.invoices.length + 1);
+      state.invoices.unshift({
+        id,
+        customer,
+        date: todayStr,
+        due: new Date(Date.now() + 14 * 86400000).toISOString().substring(0, 10),
+        item: "Ergonomic Mesh Chair",
+        qty: 1,
+        rate: 5000,
+        amount: 5000,
+        status: "Pending"
+      });
+      
+      logAction(`Dispatched invoice ${id} to ${customer}`, "Billing", 5000);
+      saveState();
+      syncStatsPanel();
+      showToast("Invoice Sent", `Invoice ${id} built for ${customer}.`, "success");
+      return aiResponses.invoice(customer);
+    }
+
+    // 4. TODAY'S FINANCIAL SUMMARY
+    if (text.includes("profit") || text.includes("sales today") || text.includes("snapshot") || text.includes("summary")) {
+      return aiResponses.profit(formatCurrency(todaySales), formatCurrency(todayProfit), formatCurrency(todayExpenses), formatCurrency(pendingPayments));
+    }
+
+    // 5. PENDING PAYMENTS
+    if (text.includes("pending") || text.includes("unpaid") || text.includes("payment")) {
+      const unpaid = state.invoices.filter(i => i.status !== "Paid");
+      return aiResponses.pending(unpaid);
+    }
+
+    // 6. SAFETY STOCK / INVENTORY REPORT
+    if (text.includes("inventory") || text.includes("stock") || text.includes("supplies")) {
+      const lowStock = state.products.filter(p => p.quantity <= 5);
+      const healthy = state.products.length - lowStock.length;
+      return aiResponses.inventory(healthy, lowStock);
+    }
+
+    // 7. FORECAST DEMAND
+    if (text.includes("forecast") || text.includes("prediction") || text.includes("projections")) {
+      return aiResponses.forecast;
+    }
+
+    // 8. MARKETING COPY
+    if (text.includes("marketing") || text.includes("pitch") || text.includes("post")) {
+      let product = "Premium Basmati Rice";
+      if (text.includes("chair")) product = "Ergonomic Mesh Chair";
+      if (text.includes("monitor")) product = "4K IPS USB-C Monitor";
+      return aiResponses.marketing(product);
+    }
+
+    // Default response
+    return aiResponses.default;
+  }
+
+  function handleSend() {
+    const text = chatInput.value.trim();
+    if (!text) return;
+    addUserMessage(text);
+    chatInput.value = "";
+    
+    // Reconcile and calculate
+    const response = getResponseAndExec(text);
+    addAIMessage(response);
+  }
+
+  chatSendBtn.addEventListener("click", handleSend);
+  chatInput.addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
+  });
+
+  // Prompt chips clicks
+  document.getElementById("promptChips").addEventListener("click", e => {
+    const chip = e.target.closest(".prompt-chip");
+    if (chip) {
+      const pText = chip.dataset.prompt;
+      addUserMessage(pText);
+      addAIMessage(getResponseAndExec(pText));
+    }
+  });
+
+  // Quick AI Tools click events
+  document.querySelectorAll(".quick-tool-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const prompt = btn.dataset.prompt;
+      addUserMessage(prompt);
+      addAIMessage(getResponseAndExec(prompt));
+    });
+  });
+
+  // Clear session
+  document.getElementById("clearChatBtn").addEventListener("click", () => {
+    chatMessages.innerHTML = `
+      <div className="msg-row">
+        <div className="msg-avatar ai-av">👔</div>
+        <div>
+          <div className="msg-bubble ai">Session cache cleared. I'm ready for new commands.</div>
+        </div>
+      </div>`;
+    showToast("Session Cleared", "Chat cache cleaned.", "info");
+  });
+
+  // New chat button
+  document.getElementById("newChatBtn").addEventListener("click", () => {
+    chatMessages.innerHTML = `
+      <div className="msg-row">
+        <div className="msg-avatar ai-av">👔</div>
+        <div>
+          <div className="msg-bubble ai">New business audit session active. Say "help" to list instructions.</div>
+        </div>
+      </div>`;
+    showToast("Session Reset", "New CEO session initialized.", "success");
+  });
+
+  // Sidebar Collapse logic
+  const sidebarCollapseBtn = document.getElementById("sidebarCollapseBtn");
+  const sidebarCollapseIcon = document.getElementById("sidebarCollapseIcon");
+  const sidebar = document.getElementById("sidebar");
+  const wrapper = document.querySelector(".main-wrapper");
+
+  if (sidebarCollapseBtn) {
+    const isCollapsed = localStorage.getItem("agent_ceo_sidebar_collapsed") === "true";
+    if (isCollapsed) {
+      sidebar.classList.add("collapsed");
+      wrapper.classList.add("expanded");
+      if (sidebarCollapseIcon) sidebarCollapseIcon.setAttribute("data-lucide", "chevron-right");
+      lucide.createIcons();
+    }
+
+    sidebarCollapseBtn.addEventListener("click", () => {
+      sidebar.classList.toggle("collapsed");
+      const collapsed = sidebar.classList.contains("collapsed");
+      wrapper.classList.toggle("expanded", collapsed);
+      if (sidebarCollapseIcon) {
+        sidebarCollapseIcon.setAttribute("data-lucide", collapsed ? "chevron-right" : "chevron-left");
+        lucide.createIcons();
+      }
+      localStorage.setItem("agent_ceo_sidebar_collapsed", collapsed);
+    });
+  }
+
+  // Open/Close Mobile sidebars
+  document.getElementById("mobileMenuBtn").addEventListener("click", () => {
+    sidebar.classList.toggle("open");
+  });
+  
+  const rightPanel = document.getElementById("chatRightPanel");
+  document.getElementById("mobileRightToggleBtn").addEventListener("click", () => {
+    rightPanel.classList.toggle("open");
+  });
+
+  // Toggle chat history panel
+  document.getElementById("historyToggleBtn").addEventListener("click", () => {
+    document.getElementById("chatHistorySidebar").classList.toggle("hidden");
+  });
+
+  // VOICE MODE INTERACTION
+  const voiceOverlay = document.getElementById("voiceOverlay");
+  const voiceWaveform = document.getElementById("voiceWaveform");
+  const voiceOverlayTitle = document.getElementById("voiceOverlayTitle");
+
+  function openVoiceMode() {
+    voiceOverlay.classList.add("active");
+    voiceOverlayTitle.innerText = "Listening...";
+    // Animate wave lines dynamically
+    const bars = voiceWaveform.querySelectorAll(".voice-wave-bar");
+    let waveInterval = setInterval(() => {
+      if (!voiceOverlay.classList.contains("active")) {
+        clearInterval(waveInterval);
+        return;
+      }
+      bars.forEach(bar => {
+        bar.style.height = (12 + Math.random() * 48) + "px";
+      });
+    }, 100);
+
+    // Simulate transcribing state
+    setTimeout(() => {
+      if (voiceOverlay.classList.contains("active")) {
+        voiceOverlayTitle.innerText = "Processing Speech...";
+        bars.forEach(bar => {
+          bar.style.animation = "none";
+          bar.style.height = "8px";
+        });
+      }
+    }, 4000);
+
+    // Simulate submitting typed text
+    setTimeout(() => {
+      if (voiceOverlay.classList.contains("active")) {
+        closeVoiceMode();
+        addUserMessage("Show today's sales and profit");
+        addAIMessage(getResponseAndExec("Show today's sales and profit"));
+      }
+    }, 5500);
+  }
+
+  function closeVoiceMode() {
+    voiceOverlay.classList.remove("active");
+  }
+
+  document.getElementById("voiceToggleBtn").addEventListener("click", openVoiceMode);
+  document.getElementById("voiceModeBtn").addEventListener("click", openVoiceMode);
+  document.getElementById("voiceCloseBtn").addEventListener("click", closeVoiceMode);
+
+  // FILE UPLOAD SIMULATOR
+  const fileUploadModal = document.getElementById("fileUploadModal");
+  const fileDragArea = document.getElementById("fileDragArea");
+  const assistantFileInput = document.getElementById("assistantFileInput");
+  const fileUploadProgress = document.getElementById("fileUploadProgress");
+  const uploadingFileName = document.getElementById("uploadingFileName");
+  const uploadProgressBarFill = document.getElementById("uploadProgressBarFill");
+  const uploadProgressPct = document.getElementById("uploadProgressPct");
+  const uploadProgressStatus = document.getElementById("uploadProgressStatus");
+
+  function openModal(id) {
+    document.getElementById(id).classList.add("open");
+  }
+  function closeModal(id) {
+    document.getElementById(id).classList.remove("open");
+  }
+
+  document.getElementById("fileUploadBtn").addEventListener("click", () => {
+    openModal("fileUploadModal");
+    fileDragArea.style.display = "block";
+    fileUploadProgress.style.display = "none";
+  });
+
+  document.querySelectorAll("[data-close-modal]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      closeModal(btn.getAttribute("data-close-modal"));
+    });
+  });
+
+  fileDragArea.addEventListener("click", () => {
+    assistantFileInput.click();
+  });
+
+  assistantFileInput.addEventListener("change", (e) => {
+    if (e.target.files.length > 0) {
+      simulateFileUpload(e.target.files[0].name);
+    }
+  });
+
+  function simulateFileUpload(filename) {
+    fileDragArea.style.display = "none";
+    fileUploadProgress.style.display = "block";
+    uploadingFileName.innerText = filename;
+    
+    let progress = 0;
+    uploadProgressBarFill.style.width = "0%";
+    uploadProgressPct.innerText = "0%";
+    uploadProgressStatus.innerText = "Uploading business file to secure database...";
+    
+    let interval = setInterval(() => {
+      progress += Math.floor(Math.random() * 20) + 10;
+      if (progress >= 100) {
+        progress = 100;
+        clearInterval(interval);
+        uploadProgressStatus.innerText = "AI Parsing invoice receipt parameters...";
+        
+        setTimeout(() => {
+          closeModal("fileUploadModal");
+          showToast("File Reconciled", `Processed "${filename}" successfully.`, "success");
+          
+          // Log an action and add message
+          loadState();
+          const amount = 8420;
+          state.expenses.unshift({
+            category: "Marketing",
+            payee: "Meta Advertising (Extracted)",
+            date: new Date().toISOString().substring(0,10),
+            ref: "EXP-EXT-" + Math.floor(Math.random() * 900 + 100),
+            amount,
+            receipt: true
+          });
+          logAction(`Processed receipt document "${filename}" via AI Extractor`, "Finance", amount);
+          saveState();
+          syncStatsPanel();
+
+          addUserMessage(`Upload business receipt "${filename}"`);
+          addAIMessage(`📄 **File Upload Reconciled!**\n\nI have successfully uploaded and parsed the document **${filename}**:\n\n* **Merchant/Payee**: Meta Advertising (AI Extracted)\n* **Amount**: ₹8,420\n* **Date Logged**: Today\n* **Status**: Expense Logged & Updated\n\nI have successfully entered this expense in our Finance ledger. Today's snapshot and charts have been refreshed.`);
+        }, 1500);
+      }
+      uploadProgressBarFill.style.width = progress + "%";
+      uploadProgressPct.innerText = progress + "%";
+    }, 250);
+  }
+
+  // Theme Toggle listener
+  const themeToggleBtn = document.getElementById("themeToggleBtn");
+  if (themeToggleBtn) {
+    themeToggleBtn.addEventListener("click", () => {
+      const currentTheme = document.documentElement.getAttribute("data-theme");
+      const nextTheme = currentTheme === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", nextTheme);
+      localStorage.setItem("agent_ceo_theme", nextTheme);
+      showToast("Theme Toggled", `Interface adjusted to ${nextTheme} layout.`, "info");
+    });
+  }
+
+  // Load theme preference on start
+  const savedTheme = localStorage.getItem("agent_ceo_theme");
+  if (savedTheme) {
+    document.documentElement.setAttribute("data-theme", savedTheme);
+  }
+
+  // Toast notifier
+  function showToast(title, message, type = "info") {
+    const container = document.getElementById("toastContainer");
+    const toast = document.createElement("div");
+    toast.className = `toast ${type}`;
+
+    let iconMarkup = '<i data-lucide="info" className="text-primary"></i>';
+    if (type === "success") iconMarkup = '<i data-lucide="check-circle" className="text-emerald"></i>';
+    if (type === "warning") iconMarkup = '<i data-lucide="alert-triangle" className="text-orange"></i>';
+    if (type === "danger") iconMarkup = '<i data-lucide="alert-circle" className="text-danger"></i>';
+
+    toast.innerHTML = `
+      <div className="toast-icon">${iconMarkup}</div>
+      <div className="toast-content">
+        <div className="toast-title">${title}</div>
+        <div className="toast-message">${message}</div>
+      </div>
+      <button className="toast-close">&times;</button>
+    `;
+
+    container.appendChild(toast);
+    lucide.createIcons();
+
+    setTimeout(() => toast.classList.add("show"), 10);
+
+    toast.querySelector(".toast-close").addEventListener("click", () => {
+      toast.classList.remove("show");
+      setTimeout(() => toast.remove(), 300);
+    });
+
+    setTimeout(() => {
+      if (toast.parentNode) {
+        toast.classList.remove("show");
+        setTimeout(() => toast.remove(), 300);
+      }
+    }, 4500);
+  }
+
+  // User name load
+  try {
+    const u = JSON.parse(localStorage.getItem('agentCEO_currentUser') || '{}');
+    const name = u.name || 'Ravi Kumar';
+    document.getElementById('sidebarUserName').textContent = name;
+  } catch(e) {}
+
+  // Sync snapshot stats on page load
+  syncStatsPanel();
+
+  // Logout trigger
+  const logoutBtn = document.getElementById("logoutBtn");
+  if (logoutBtn) {
+    logoutBtn.addEventListener("click", () => {
+      localStorage.removeItem("agent_ceo_active_login");
+      window.location.href = "login.html";
+    });
+  }
+
+</script>
+</body>
+</html>

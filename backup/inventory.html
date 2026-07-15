@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <script>
+    if (!localStorage.getItem("agent_ceo_active_login")) {
+      window.location.href = "login.html";
+    }
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inventory Management — Agent CEO AI</title>
+  <meta name="description" content="AI-powered inventory management with demand forecasting, low-stock alerts, supplier analytics and real-time stock tracking.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>👔</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="pages.css">
+  <style>
+    /* ── Inventory-specific overrides ── */
+    .inv-page { padding: 28px; overflow-y: auto; flex-grow: 1; }
+
+    /* 6-col KPI */
+    .kpi-grid-6-inv { display: grid; grid-template-columns: repeat(6,1fr); gap: 16px; margin-bottom: 24px; }
+    @media(max-width:1200px){ .kpi-grid-6-inv{ grid-template-columns:repeat(3,1fr);} }
+    @media(max-width:700px){ .kpi-grid-6-inv{ grid-template-columns:repeat(2,1fr);} }
+
+    /* Filter bar */
+    .filter-bar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:18px 20px; background:var(--card-bg); border:1px solid var(--border); border-radius:var(--radius-card); margin-bottom:20px; }
+    .filter-bar input, .filter-bar select { height:36px; border:1px solid var(--border); border-radius:8px; padding:0 12px; font-size:0.82rem; background:var(--background); color:var(--text); outline:none; transition:border .2s; }
+    .filter-bar input:focus, .filter-bar select:focus { border-color:var(--primary); }
+    .filter-search { display:flex; align-items:center; gap:8px; background:var(--background); border:1px solid var(--border); border-radius:8px; padding:0 12px; height:36px; min-width:220px; }
+    .filter-search svg { width:14px; height:14px; color:var(--text-muted); flex-shrink:0; }
+    .filter-search input { border:none; background:transparent; font-size:0.82rem; color:var(--text); outline:none; width:100%; }
+
+    /* Table enhancements */
+    .product-cell { display:flex; align-items:center; gap:12px; }
+    .product-img-thumb { width:38px; height:38px; border-radius:10px; object-fit:cover; background:var(--grey-soft); display:flex; align-items:center; justify-content:center; font-size:1.3rem; flex-shrink:0; border:1px solid var(--border); }
+    .product-name-sku { display:flex; flex-direction:column; }
+    .product-name-sku strong { font-size:0.83rem; color:var(--text); font-weight:600; }
+    .product-name-sku span { font-size:0.73rem; color:var(--text-muted); font-family:monospace; }
+    .barcode-label { font-size:0.72rem; font-family:monospace; color:var(--text-secondary); }
+    .stock-badge { display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:20px; font-size:0.72rem; font-weight:600; }
+    .stock-healthy { background:rgba(16,185,129,.12); color:#059669; }
+    .stock-low { background:rgba(245,158,11,.12); color:#d97706; }
+    .stock-critical { background:rgba(239,68,68,.12); color:#dc2626; }
+    .stock-out { background:rgba(107,114,128,.12); color:#6b7280; }
+    .profit-margin { font-size:0.75rem; color:var(--emerald); font-weight:600; }
+    .action-row { display:flex; gap:4px; justify-content:flex-end; }
+    .act-btn { width:28px; height:28px; border-radius:7px; border:1px solid var(--border); background:var(--background); color:var(--text-secondary); cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all .2s; }
+    .act-btn:hover { background:var(--primary); color:#fff; border-color:var(--primary); transform:translateY(-1px); }
+    .act-btn svg { width:13px; height:13px; }
+
+    /* Charts grid */
+    .charts-grid-5 { display:grid; grid-template-columns:2fr 1fr; gap:18px; margin-bottom:20px; }
+    .charts-grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:18px; margin-bottom:20px; }
+    @media(max-width:900px){ .charts-grid-5,.charts-grid-3{ grid-template-columns:1fr;} }
+
+    /* Detail Drawer */
+    .drawer-overlay { position:fixed; inset:0; background:rgba(0,0,0,.35); z-index:900; opacity:0; pointer-events:none; transition:opacity .3s; }
+    .drawer-overlay.open { opacity:1; pointer-events:all; }
+    .detail-drawer { position:fixed; top:0; right:0; height:100vh; width:460px; max-width:95vw; background:var(--card-bg); border-left:1px solid var(--border); z-index:901; transform:translateX(100%); transition:transform .35s cubic-bezier(.4,0,.2,1); overflow-y:auto; box-shadow:-8px 0 40px rgba(0,0,0,.12); }
+    .detail-drawer.open { transform:translateX(0); }
+    .drawer-header { padding:24px 24px 0; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); padding-bottom:16px; }
+    .drawer-body { padding:24px; }
+    .drawer-product-img { width:100%; height:160px; border-radius:14px; background:linear-gradient(135deg,rgba(37,99,235,.08),rgba(16,185,129,.06)); display:flex; align-items:center; justify-content:center; font-size:4rem; margin-bottom:20px; border:1px solid var(--border); }
+    .drawer-meta-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:20px; }
+    .drawer-meta-item { background:var(--background); border-radius:10px; padding:12px; border:1px solid var(--border); }
+    .drawer-meta-item label { font-size:0.7rem; text-transform:uppercase; color:var(--text-muted); font-weight:600; }
+    .drawer-meta-item strong { display:block; font-size:0.88rem; color:var(--text); margin-top:2px; }
+    .drawer-section-title { font-size:0.8rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.05em; margin:20px 0 10px; }
+
+    /* AI Panel */
+    .ai-inv-panel { background:linear-gradient(135deg,rgba(37,99,235,.07) 0%,rgba(16,185,129,.05) 100%); border:1px solid rgba(37,99,235,.18); border-radius:var(--radius-card); padding:24px; position:relative; overflow:hidden; }
+    .ai-inv-panel::before { content:''; position:absolute; top:-30px; right:-30px; width:120px; height:120px; background:radial-gradient(circle,rgba(37,99,235,.15),transparent 70%); border-radius:50%; pointer-events:none; }
+    .ai-rec-card { background:var(--card-bg); border-radius:12px; border:1px solid var(--border); padding:14px 16px; display:flex; gap:12px; align-items:flex-start; transition:transform .2s,box-shadow .2s; }
+    .ai-rec-card:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(0,0,0,.08); }
+    .ai-rec-icon { width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .ai-rec-icon svg { width:16px; height:16px; }
+    .ai-rec-body p { font-size:0.82rem; color:var(--text); line-height:1.5; }
+    .ai-rec-body small { font-size:0.72rem; color:var(--text-muted); }
+    .priority-badge { font-size:0.65rem; font-weight:700; padding:2px 8px; border-radius:20px; }
+    .priority-urgent { background:rgba(239,68,68,.12); color:#dc2626; }
+    .priority-high { background:rgba(245,158,11,.12); color:#d97706; }
+    .priority-medium { background:rgba(37,99,235,.12); color:#2563eb; }
+
+    /* Low-stock alerts */
+    .alert-cards-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    @media(max-width:700px){ .alert-cards-grid{ grid-template-columns:1fr;} }
+    .alert-card { border-radius:12px; padding:16px 18px; display:flex; gap:14px; align-items:flex-start; border:1px solid; }
+    .alert-critical { border-color:rgba(239,68,68,.3); background:rgba(239,68,68,.06); }
+    .alert-warning { border-color:rgba(245,158,11,.3); background:rgba(245,158,11,.06); }
+    .alert-icon { width:38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .alert-icon svg { width:18px; height:18px; }
+    .alert-body strong { font-size:0.85rem; color:var(--text); display:block; }
+    .alert-body p { font-size:0.78rem; color:var(--text-secondary); margin-top:2px; line-height:1.4; }
+    .alert-body .badge { margin-top:6px; }
+
+    /* Timeline */
+    .activity-timeline-list { display:flex; flex-direction:column; gap:0; }
+    .timeline-item { display:flex; gap:14px; padding:10px 0; position:relative; }
+    .timeline-item:not(:last-child)::before { content:''; position:absolute; left:15px; top:36px; bottom:0; width:2px; background:var(--border); z-index:0; }
+    .timeline-dot { width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; z-index:1; border:2px solid var(--card-bg); }
+    .timeline-dot svg { width:13px; height:13px; }
+    .timeline-body { padding-top:4px; }
+    .timeline-body strong { font-size:0.82rem; color:var(--text); }
+    .timeline-body p { font-size:0.75rem; color:var(--text-secondary); margin-top:2px; }
+    .timeline-body time { font-size:0.7rem; color:var(--text-muted); }
+
+    /* Floating AI button */
+    .fab-ai { position:fixed; bottom:28px; right:28px; width:56px; height:56px; border-radius:18px; background:linear-gradient(135deg,#2563eb,#1d4ed8); border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; color:#fff; font-size:1.4rem; box-shadow:0 8px 24px rgba(37,99,235,.4); transition:transform .2s,box-shadow .2s; z-index:500; text-decoration:none; }
+    .fab-ai:hover { transform:translateY(-3px) scale(1.05); box-shadow:0 12px 32px rgba(37,99,235,.5); }
+
+    /* Sidebar collapse */
+    .sidebar.collapsed .sidebar-collapse-btn span { display:none; }
+    .sidebar.collapsed { width:70px; }
+    .sidebar.collapsed .logo-info, .sidebar.collapsed .user-info, .sidebar.collapsed .menu-label, .sidebar.collapsed .menu-item span, .sidebar.collapsed .menu-item .badge { display:none; }
+    .sidebar.collapsed .menu-item { justify-content:center; }
+    .sidebar-collapse-btn { display:flex; align-items:center; gap:10px; padding:10px 16px; color:var(--text-secondary); background:none; border:none; cursor:pointer; font-size:0.82rem; width:100%; border-top:1px solid var(--border); margin-top:auto; transition:color .2s; }
+    .sidebar-collapse-btn:hover { color:var(--primary); }
+    .main-wrapper.expanded { margin-left:70px; }
+  </style>
+</head>
+<body>
+<div className="app-container">
+
+  <!-- Mobile nav bar -->
+  <div className="mobile-nav-bar">
+    <button className="mobile-menu-toggle" id="mobileMenuBtn"><i data-lucide="menu"></i></button>
+    <div className="mobile-logo"><div className="logo-icon">👔</div><span className="logo-text">Agent CEO</span></div>
+    <div style="width:38px;"></div>
+  </div>
+
+  <!-- Sidebar -->
+  <aside className="sidebar" id="sidebar">
+    <div className="sidebar-brand">
+      <div className="logo">
+        <div className="logo-icon-wrap"><span className="logo-emoji">👔</span></div>
+        <div className="logo-info"><h1 className="logo-title">Agent CEO</h1><span className="logo-tagline">Business OS</span></div>
+      </div>
+    </div>
+    <nav className="sidebar-menu">
+      <div className="menu-label">Operations</div>
+      <a href="dashboard.html" className="menu-item"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></a>
+      <a href="ai-assistant.html" className="menu-item"><i data-lucide="bot"></i><span>AI Assistant</span><span className="badge badge-primary">LIVE</span></a>
+      <a href="inventory.html" className="menu-item active"><i data-lucide="package"></i><span>Inventory</span></a>
+      <a href="sales.html" className="menu-item"><i data-lucide="receipt"></i><span>Sales</span></a>
+      <a href="customers.html" className="menu-item"><i data-lucide="users"></i><span>Customers</span></a>
+      <a href="finance.html" className="menu-item"><i data-lucide="credit-card"></i><span>Finance</span></a>
+      <a href="dashboard.html#view-reports" className="menu-item"><i data-lucide="bar-chart-2"></i><span>Reports</span></a>
+      <a href="dashboard.html#view-marketing" className="menu-item"><i data-lucide="megaphone"></i><span>Marketing</span></a>
+      <a href="dashboard.html#view-settings" className="menu-item"><i data-lucide="settings"></i><span>Settings</span></a>
+    </nav>
+    <button className="sidebar-collapse-btn" id="sidebarCollapseBtn">
+      <i data-lucide="chevron-left" id="sidebarCollapseIcon"></i>
+      <span>Collapse</span>
+    </button>
+    <div className="sidebar-footer" style="display:flex; align-items:center; justify-content:space-between; width:100%;">
+      <div className="user-profile">
+        <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=150&q=80" alt="Avatar" className="avatar">
+        <div className="user-info"><span className="user-name" id="sidebarUserName">Ravi Kumar</span><span className="user-role">Owner & Founder</span></div>
+      </div>
+      <button className="act-btn" id="logoutBtn" title="Log Out" style="border:none; background:transparent; color:var(--text-secondary); cursor:pointer; margin-right: 10px;"><i data-lucide="log-out" style="width:16px;height:16px;"></i></button>
+    </div>
+  </aside>
+
+  <!-- Main Wrapper -->
+  <div className="main-wrapper" id="mainWrapper">
+    <header className="top-header">
+      <div className="header-left">
+        <div className="header-search-wrap">
+          <i data-lucide="search" className="search-icon"></i>
+          <input type="text" id="globalSearch" placeholder="Search products, SKU, barcode...">
+        </div>
+      </div>
+      <div className="header-right">
+        <div className="business-selector-wrap"><select className="business-select"><option>My Business</option><option>Warehouse B</option></select></div>
+        <button className="icon-notification-btn" title="Notifications"><i data-lucide="bell"></i><span className="notif-badge"></span></button>
+        <button className="theme-toggle-header-btn" id="themeToggleBtn" title="Toggle Theme">
+          <i data-lucide="moon" className="dark-icon"></i>
+          <i data-lucide="sun" className="light-icon"></i>
+        </button>
+        <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=150&q=80" alt="Avatar" className="avatar avatar-sm">
+      </div>
+    </header>
+
+    <div className="inv-page">
+
+      <!-- Page Header -->
+      <div className="page-header">
+        <div className="page-header-left">
+          <h2 className="font-poppins">Inventory Management</h2>
+          <p>Manage products, suppliers, stock levels and AI-powered inventory forecasting.</p>
+        </div>
+        <div className="page-header-actions">
+          <button className="btn btn-ghost btn-sm" id="exportInvBtn"><i data-lucide="download" style="width:14px;height:14px;"></i> Export Inventory</button>
+          <button className="btn btn-secondary btn-sm" id="bulkImportBtn"><i data-lucide="upload" style="width:14px;height:14px;"></i> Bulk Import</button>
+          <button className="btn btn-primary" id="addProductBtn"><i data-lucide="plus" style="width:14px;height:14px;"></i> Add Product</button>
+        </div>
+      </div>
+
+      <!-- 6 KPI Cards -->
+      <div className="kpi-grid-6-inv mb-6">
+        <div className="card card-kpi">
+          <div className="kpi-header"><span className="kpi-title">Total Products</span><div className="kpi-icon-wrap bg-primary-soft"><i data-lucide="package" className="text-primary"></i></div></div>
+          <div className="kpi-value" id="kpiTotalProducts">245</div>
+          <div className="kpi-footer text-success"><i data-lucide="arrow-up-right" style="width:14px;height:14px;"></i><span>+12 this month</span></div>
+        </div>
+        <div className="card card-kpi">
+          <div className="kpi-header"><span className="kpi-title">Inventory Value</span><div className="kpi-icon-wrap bg-emerald-soft"><i data-lucide="indian-rupee" className="text-emerald"></i></div></div>
+          <div className="kpi-value" id="kpiInventoryValue">₹24,80,000</div>
+          <div className="kpi-footer text-success"><i data-lucide="arrow-up-right" style="width:14px;height:14px;"></i><span>+3.2% growth</span></div>
+        </div>
+        <div className="card card-kpi">
+          <div className="kpi-header"><span className="kpi-title">Low Stock</span><div className="kpi-icon-wrap bg-orange-soft"><i data-lucide="alert-triangle" className="text-orange"></i></div></div>
+          <div className="kpi-value text-orange" id="kpiLowStock">12</div>
+          <div className="kpi-footer text-danger"><span>Needs reorder soon</span></div>
+        </div>
+        <div className="card card-kpi">
+          <div className="kpi-header"><span className="kpi-title">Out of Stock</span><div className="kpi-icon-wrap bg-red-soft"><i data-lucide="x-circle" className="text-danger"></i></div></div>
+          <div className="kpi-value text-danger" id="kpiOutOfStock">4</div>
+          <div className="kpi-footer text-danger"><span>Order immediately</span></div>
+        </div>
+        <div className="card card-kpi">
+          <div className="kpi-header"><span className="kpi-title">Categories</span><div className="kpi-icon-wrap bg-primary-soft"><i data-lucide="tag" className="text-primary"></i></div></div>
+          <div className="kpi-value" id="kpiCategories">18</div>
+          <div className="kpi-footer text-success"><i data-lucide="arrow-up-right" style="width:14px;height:14px;"></i><span>+2 new</span></div>
+        </div>
+        <div className="card card-kpi">
+          <div className="kpi-header"><span className="kpi-title">Suppliers</span><div className="kpi-icon-wrap bg-emerald-soft"><i data-lucide="truck" className="text-emerald"></i></div></div>
+          <div className="kpi-value" id="kpiSuppliers">42</div>
+          <div className="kpi-footer text-success"><i data-lucide="arrow-up-right" style="width:14px;height:14px;"></i><span>3 verified</span></div>
+        </div>
+      </div>
+
+      <!-- Charts Row 1: Value Trend + Category Distribution -->
+      <div className="charts-grid-5 mb-6">
+        <div className="card glass-panel">
+          <div className="card-header-flex">
+            <div><h3 className="card-title font-poppins">Inventory Value Trend</h3><p className="card-subtitle">6-month valuation growth trajectory</p></div>
+            <span className="badge badge-success">↑ 3.2%</span>
+          </div>
+          <div className="chart-wrap"><canvas id="invValueTrendChart"></canvas></div>
+        </div>
+        <div className="card glass-panel">
+          <div className="card-header-flex">
+            <div><h3 className="card-title font-poppins">Stock by Category</h3><p className="card-subtitle">Units across all categories</p></div>
+            <span className="badge badge-info">Live</span>
+          </div>
+          <div className="chart-wrap"><canvas id="stockCategoryChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Charts Row 2 -->
+      <div className="charts-grid-3 mb-6">
+        <div className="card glass-panel">
+          <div className="card-header-flex">
+            <div><h3 className="card-title font-poppins">Top Selling Products</h3><p className="card-subtitle">Units sold this month</p></div>
+            <span className="badge badge-primary">Top 5</span>
+          </div>
+          <div className="chart-wrap-sm"><canvas id="topSellingChart"></canvas></div>
+        </div>
+        <div className="card glass-panel">
+          <div className="card-header-flex">
+            <div><h3 className="card-title font-poppins">Slow Moving Items</h3><p className="card-subtitle">30+ days without movement</p></div>
+            <span className="badge badge-warning">AI Audit</span>
+          </div>
+          <div className="chart-wrap-sm"><canvas id="slowMovingChart"></canvas></div>
+        </div>
+        <div className="card glass-panel">
+          <div className="card-header-flex">
+            <div><h3 className="card-title font-poppins">Warehouse Utilization</h3><p className="card-subtitle">Capacity by storage zone</p></div>
+            <span className="badge badge-info">3 Zones</span>
+          </div>
+          <div className="chart-wrap-sm"><canvas id="warehouseChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div className="filter-bar mb-4">
+        <div className="filter-search">
+          <i data-lucide="search"></i>
+          <input type="text" id="invSearch" placeholder="Search products, SKU, barcode...">
+        </div>
+        <select id="catFilter"><option value="">All Categories</option><option>Groceries</option><option>Electronics</option><option>Furniture</option><option>Office Supplies</option></select>
+        <select id="supFilter"><option value="">All Suppliers</option><option>Fresh Farms Co.</option><option>Tech Mart</option><option>Office World</option><option>Global Traders</option></select>
+        <select id="statusFilter"><option value="">All Status</option><option value="Healthy">Healthy</option><option value="Low Stock">Low Stock</option><option value="Critical">Critical</option><option value="Out of Stock">Out of Stock</option></select>
+        <select id="sortFilter"><option value="">Sort By</option><option value="name">Name A–Z</option><option value="stock-low">Stock: Low–High</option><option value="price-high">Price: High–Low</option><option value="value">Value: High–Low</option></select>
+        <input type="date" id="dateFilter" style="min-width:140px;">
+        <button className="btn btn-ghost btn-sm" id="resetFilters"><i data-lucide="x" style="width:13px;height:13px;"></i> Reset</button>
+      </div>
+
+      <!-- Inventory Table -->
+      <div className="card mb-6" style="padding:0;overflow:hidden;">
+        <div style="padding:16px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+          <div>
+            <h3 className="font-poppins" style="font-size:0.95rem; font-weight:700; color:var(--text);">Product Directory</h3>
+            <p style="font-size:0.75rem; color:var(--text-muted);" id="tableCountLabel">Showing all products</p>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button className="btn btn-ghost btn-sm" id="viewCardBtn" title="Card View"><i data-lucide="grid-3x3" style="width:14px;height:14px;"></i></button>
+            <button className="btn btn-ghost btn-sm active" id="viewTableBtn" title="Table View"><i data-lucide="list" style="width:14px;height:14px;"></i></button>
+          </div>
+        </div>
+        <div className="table-responsive">
+          <table className="data-table" id="inventoryTable">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>SKU / Barcode</th>
+                <th>Category</th>
+                <th>Supplier</th>
+                <th>Buy Price</th>
+                <th>Sell Price</th>
+                <th>Available</th>
+                <th>Reserved</th>
+                <th>Reorder At</th>
+                <th>Margin</th>
+                <th>Status</th>
+                <th style="text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="invTbody">
+              <!-- Injected dynamically -->
+            </tbody>
+          </table>
+        </div>
+        <div id="invEmptyState" className="empty-state-wrap" style="display:none;">
+          <div className="empty-icon"><i data-lucide="package"></i></div>
+          <h4 className="empty-title">No products matched</h4>
+          <p className="empty-desc">Try adjusting your filters or add a new product.</p>
+        </div>
+      </div>
+
+      <!-- AI Inventory Panel + Low Stock Alerts Row -->
+      <div className="grid-2-col mb-6">
+
+        <!-- AI Panel -->
+        <div className="ai-inv-panel">
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:16px;">
+            <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#2563eb,#1d4ed8);display:flex;align-items:center;justify-content:center;color:#fff;font-size:1rem;">✦</div>
+            <div>
+              <h3 className="font-poppins" style="font-size:0.95rem;font-weight:700;color:var(--text);">AI Inventory Intelligence</h3>
+              <p style="font-size:0.75rem;color:var(--text-muted);">Real-time recommendations</p>
+            </div>
+            <span style="margin-left:auto;" className="badge badge-primary">AI LIVE</span>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:10px;" id="aiRecList">
+            <!-- Injected -->
+          </div>
+        </div>
+
+        <!-- Low Stock Alerts -->
+        <div className="card glass-panel">
+          <div className="card-header-flex">
+            <div><h3 className="card-title font-poppins">Low Stock Alerts</h3><p className="card-subtitle">Items needing immediate attention</p></div>
+            <span className="badge badge-danger">4 Critical</span>
+          </div>
+          <div className="alert-cards-grid" id="lowStockAlerts">
+            <!-- Injected -->
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Recent Activity Timeline -->
+      <div className="card mb-6">
+        <div className="card-header-flex">
+          <div><h3 className="card-title font-poppins">Recent Inventory Activity</h3><p className="card-subtitle">Live operation log journal</p></div>
+          <span className="badge badge-info">Live Feed</span>
+        </div>
+        <div className="activity-timeline-list" id="invTimeline">
+          <!-- Injected -->
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Product Detail Drawer -->
+<div className="drawer-overlay" id="drawerOverlay"></div>
+<div className="detail-drawer" id="productDrawer">
+  <div className="drawer-header">
+    <h3 className="font-poppins" style="font-size:1rem;font-weight:700;color:var(--text);">Product Details</h3>
+    <button className="act-btn" id="closeDrawerBtn" style="width:32px;height:32px;"><i data-lucide="x" style="width:15px;height:15px;"></i></button>
+  </div>
+  <div className="drawer-body" id="drawerBody">
+    <!-- Dynamic content -->
+  </div>
+</div>
+
+<!-- Add Product Modal -->
+<div className="modal-overlay" id="addProductModal">
+  <div className="modal-card" style="max-width:500px;">
+    <div className="modal-header">
+      <h3 className="modal-title font-poppins">Add New Product</h3>
+      <button className="modal-close" data-close-modal="addProductModal"><i data-lucide="x"></i></button>
+    </div>
+    <div className="modal-body">
+      <div className="form-group"><label>Product Name *</label><input type="text" className="form-control" id="newProductName" placeholder="e.g. Premium Basmati Rice"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div className="form-group"><label>SKU</label><input type="text" className="form-control" id="newProductSku" placeholder="RIC-BAS-01"></div>
+        <div className="form-group"><label>Category</label>
+          <select className="form-control" id="newProductCategory">
+            <option>Groceries</option><option>Electronics</option><option>Furniture</option><option>Office Supplies</option>
+          </select>
+        </div>
+        <div className="form-group"><label>Buying Price (₹)</label><input type="number" className="form-control" id="newProductCost" placeholder="0"></div>
+        <div className="form-group"><label>Selling Price (₹)</label><input type="number" className="form-control" id="newProductPrice" placeholder="0"></div>
+        <div className="form-group"><label>Stock Quantity</label><input type="number" className="form-control" id="newProductQty" placeholder="0"></div>
+        <div className="form-group"><label>Reorder Level</label><input type="number" className="form-control" id="newProductReorder" placeholder="5"></div>
+      </div>
+      <div className="form-group"><label>Supplier</label><input type="text" className="form-control" id="newProductSupplier" placeholder="Supplier name"></div>
+    </div>
+    <div className="modal-footer">
+      <button className="btn btn-ghost" data-close-modal="addProductModal">Cancel</button>
+      <button className="btn btn-primary" id="saveProductBtn"><i data-lucide="check" style="width:14px;height:14px;"></i> Save Product</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div className="toast-container" id="toastContainer"></div>
+
+<!-- Floating AI Button -->
+<a href="ai-assistant.html" className="fab-ai" title="Ask Agent CEO AI">✦</a>
+
+<script>
+// ── State ──
+let state = {};
+function loadState() {
+  const d = localStorage.getItem("agent_ceo_state");
+  if(d) { try { state = JSON.parse(d); } catch(e) { state = buildDefault(); } }
+  else { state = buildDefault(); saveState(); }
+}
+function saveState() { localStorage.setItem("agent_ceo_state", JSON.stringify(state)); }
+
+function buildDefault() {
+  return {
+    products: [
+      { name:"Premium Basmati Rice", sku:"RIC-BAS-01", barcode:"8901234567890", category:"Groceries", supplier:"Fresh Farms Co.", quantity:400, reserved:50, reorderAt:50, cost:80, price:120, warehouse:"Zone A" },
+      { name:"Ergonomic Mesh Chair", sku:"CHR-ERG-01", barcode:"8901234567891", category:"Furniture", supplier:"Office World", quantity:30, reserved:5, reorderAt:10, cost:1500, price:2500, warehouse:"Zone B" },
+      { name:"4K IPS USB-C Monitor 27\"", sku:"MON-27-IPS", barcode:"8901234567892", category:"Electronics", supplier:"Tech Mart", quantity:20, reserved:3, reorderAt:5, cost:3000, price:4400, warehouse:"Zone C" },
+      { name:"Pro Ultra Laptop 16\"", sku:"LAP-UL-16", barcode:"8901234567893", category:"Electronics", supplier:"Tech Mart", quantity:10, reserved:2, reorderAt:3, cost:10000, price:12580, warehouse:"Zone C" },
+      { name:"Whole Milk Pack (1L)", sku:"MLK-WHL-01", barcode:"8901234567894", category:"Groceries", supplier:"Fresh Farms Co.", quantity:3, reserved:1, reorderAt:20, cost:40, price:60, warehouse:"Zone A" },
+      { name:"Refined Oil 1L", sku:"OIL-REF-01", barcode:"8901234567895", category:"Groceries", supplier:"Global Traders", quantity:2, reserved:0, reorderAt:15, cost:120, price:150, warehouse:"Zone A" },
+      { name:"Office Desk", sku:"DSK-OFF-01", barcode:"8901234567896", category:"Furniture", supplier:"Office World", quantity:4, reserved:1, reorderAt:3, cost:1200, price:2000, warehouse:"Zone B" },
+      { name:"Wireless Mouse", sku:"MOU-WRL-01", barcode:"8901234567897", category:"Electronics", supplier:"Tech Mart", quantity:5, reserved:0, reorderAt:5, cost:500, price:800, warehouse:"Zone C" },
+      { name:"Notebook A5", sku:"NTB-A5-01", barcode:"8901234567898", category:"Office Supplies", supplier:"Office World", quantity:1, reserved:0, reorderAt:10, cost:60, price:100, warehouse:"Zone B" },
+      { name:"Gel Pen (Box)", sku:"PEN-GEL-01", barcode:"8901234567899", category:"Office Supplies", supplier:"Office World", quantity:2, reserved:0, reorderAt:5, cost:140, price:200, warehouse:"Zone B" }
+    ],
+    invoices: [], expenses: [], customers: [], logs: []
+  };
+}
+function formatCurrency(v) { return new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(v); }
+function getStatus(p) {
+  if(p.quantity === 0) return "Out of Stock";
+  if(p.quantity <= p.reorderAt * 0.5) return "Critical";
+  if(p.quantity <= p.reorderAt) return "Low Stock";
+  return "Healthy";
+}
+function getStatusClass(s) {
+  return {Healthy:"stock-healthy","Low Stock":"stock-low",Critical:"stock-critical","Out of Stock":"stock-out"}[s] || "stock-healthy";
+}
+function getStatusDot(s) {
+  return {Healthy:"🟢","Low Stock":"🟠",Critical:"🔴","Out of Stock":"⚫"}[s] || "🟢";
+}
+function getProductEmoji(cat) {
+  return {Groceries:"🛒",Electronics:"💻",Furniture:"🪑","Office Supplies":"📎"}[cat] || "📦";
+}
+
+// ── Render Table ──
+let filteredProducts = [];
+function renderTable() {
+  const search = document.getElementById("invSearch").value.toLowerCase();
+  const cat    = document.getElementById("catFilter").value;
+  const sup    = document.getElementById("supFilter").value;
+  const sts    = document.getElementById("statusFilter").value;
+  const srt    = document.getElementById("sortFilter").value;
+
+  filteredProducts = state.products.filter(p => {
+    const s = getStatus(p);
+    return (!search || p.name.toLowerCase().includes(search) || p.sku.toLowerCase().includes(search) || p.barcode?.includes(search))
+        && (!cat || p.category === cat)
+        && (!sup || p.supplier === sup)
+        && (!sts || s === sts);
+  });
+
+  if(srt === "name") filteredProducts.sort((a,b) => a.name.localeCompare(b.name));
+  if(srt === "stock-low") filteredProducts.sort((a,b) => a.quantity - b.quantity);
+  if(srt === "price-high") filteredProducts.sort((a,b) => b.price - a.price);
+  if(srt === "value") filteredProducts.sort((a,b) => (b.quantity*b.cost) - (a.quantity*a.cost));
+
+  const tbody = document.getElementById("invTbody");
+  const empty = document.getElementById("invEmptyState");
+  document.getElementById("tableCountLabel").textContent = `Showing ${filteredProducts.length} of ${state.products.length} products`;
+
+  if(filteredProducts.length === 0) { tbody.innerHTML=""; empty.style.display="flex"; return; }
+  empty.style.display = "none";
+
+  tbody.innerHTML = filteredProducts.map((p, idx) => {
+    const s = getStatus(p);
+    const margin = Math.round(((p.price - p.cost) / p.price) * 100);
+    return `<tr style="cursor:pointer;" onclick="openDrawer(${state.products.indexOf(p)})">
+      <td>
+        <div className="product-cell">
+          <div className="product-img-thumb">${getProductEmoji(p.category)}</div>
+          <div className="product-name-sku">
+            <strong>${p.name}</strong>
+            <span>${p.sku}</span>
+          </div>
+        </div>
+      </td>
+      <td><span className="barcode-label">${p.barcode || p.sku}</span></td>
+      <td><span className="badge badge-neutral" style="font-size:0.72rem;">${p.category}</span></td>
+      <td><span style="font-size:0.8rem;color:var(--text-secondary);">${p.supplier}</span></td>
+      <td><strong style="font-size:0.82rem;">${formatCurrency(p.cost)}</strong></td>
+      <td><strong style="font-size:0.82rem;color:var(--primary);">${formatCurrency(p.price)}</strong></td>
+      <td><strong style="font-size:0.85rem;">${p.quantity}</strong></td>
+      <td><span style="font-size:0.8rem;color:var(--text-secondary);">${p.reserved||0}</span></td>
+      <td><span style="font-size:0.8rem;">${p.reorderAt}</span></td>
+      <td><span className="profit-margin">${margin}%</span></td>
+      <td><span className="stock-badge ${getStatusClass(s)}">${getStatusDot(s)} ${s}</span></td>
+      <td>
+        <div className="action-row" onclick="event.stopPropagation()">
+          <button className="act-btn" title="View" onclick="openDrawer(${state.products.indexOf(p)})"><i data-lucide="eye"></i></button>
+          <button className="act-btn" title="Edit" onclick="editProduct(${state.products.indexOf(p)})"><i data-lucide="edit-2"></i></button>
+          <button className="act-btn" title="Duplicate" onclick="duplicateProduct(${state.products.indexOf(p)})"><i data-lucide="copy"></i></button>
+          <button className="act-btn" title="Delete" onclick="deleteProduct(${state.products.indexOf(p)})" style="color:var(--danger-color, #ef4444);"><i data-lucide="trash-2"></i></button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+  lucide.createIcons();
+}
+
+// ── Product Drawer ──
+function openDrawer(idx) {
+  const p = state.products[idx];
+  if(!p) return;
+  const s = getStatus(p);
+  const margin = Math.round(((p.price - p.cost) / p.price) * 100);
+  const totalValue = p.quantity * p.cost;
+  document.getElementById("drawerBody").innerHTML = `
+    <div className="drawer-product-img">${getProductEmoji(p.category)}</div>
+    <h3 className="font-poppins" style="font-size:1.1rem;font-weight:700;color:var(--text);margin-bottom:4px;">${p.name}</h3>
+    <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:16px;">SKU: ${p.sku} &nbsp;·&nbsp; ${p.category} &nbsp;·&nbsp; ${p.warehouse||'Zone A'}</p>
+    <span className="stock-badge ${getStatusClass(s)}" style="margin-bottom:16px;display:inline-flex;">${getStatusDot(s)} ${s}</span>
+    <div className="drawer-meta-grid">
+      <div className="drawer-meta-item"><label>Buying Price</label><strong>${formatCurrency(p.cost)}</strong></div>
+      <div className="drawer-meta-item"><label>Selling Price</label><strong style="color:var(--primary);">${formatCurrency(p.price)}</strong></div>
+      <div className="drawer-meta-item"><label>Available Stock</label><strong>${p.quantity} units</strong></div>
+      <div className="drawer-meta-item"><label>Reserved Stock</label><strong>${p.reserved||0} units</strong></div>
+      <div className="drawer-meta-item"><label>Reorder Level</label><strong>${p.reorderAt} units</strong></div>
+      <div className="drawer-meta-item"><label>Profit Margin</label><strong style="color:var(--emerald);">${margin}%</strong></div>
+      <div className="drawer-meta-item"><label>Stock Value</label><strong>${formatCurrency(totalValue)}</strong></div>
+      <div className="drawer-meta-item"><label>Barcode</label><strong style="font-family:monospace;font-size:0.78rem;">${p.barcode||p.sku}</strong></div>
+    </div>
+    <div className="drawer-section-title">Supplier Information</div>
+    <div className="ai-rec-card" style="margin-bottom:12px;">
+      <div className="ai-rec-icon bg-primary-soft"><i data-lucide="truck" className="text-primary" style="width:16px;height:16px;"></i></div>
+      <div className="ai-rec-body">
+        <p><strong>${p.supplier}</strong></p>
+        <small>Verified Supplier · Active Contract · Net-30 Terms</small>
+      </div>
+    </div>
+    <div className="drawer-section-title">Warehouse Location</div>
+    <div className="ai-rec-card" style="margin-bottom:12px;">
+      <div className="ai-rec-icon bg-emerald-soft"><i data-lucide="map-pin" className="text-emerald" style="width:16px;height:16px;"></i></div>
+      <div className="ai-rec-body"><p><strong>${p.warehouse||'Zone A, Shelf 3'}</strong></p><small>Last audited: ${new Date().toLocaleDateString('en-IN')}</small></div>
+    </div>
+    <div className="drawer-section-title">AI Insight</div>
+    <div className="ai-rec-card">
+      <div className="ai-rec-icon" style="background:linear-gradient(135deg,rgba(37,99,235,.12),rgba(16,185,129,.08));">✦</div>
+      <div className="ai-rec-body">
+        <p>${s === "Low Stock" || s === "Critical" ? `⚠️ Only <strong>${p.quantity} units</strong> remaining. Reorder from ${p.supplier} immediately to avoid stock-out.` : `Stock level is healthy. Next reorder estimated in <strong>${Math.floor(p.quantity / 10)} days</strong> at current sales velocity.`}</p>
+        <small>AI Forecasting · Updated just now</small>
+      </div>
+    </div>
+  `;
+  document.getElementById("drawerOverlay").classList.add("open");
+  document.getElementById("productDrawer").classList.add("open");
+  lucide.createIcons();
+}
+function closeDrawer() {
+  document.getElementById("drawerOverlay").classList.remove("open");
+  document.getElementById("productDrawer").classList.remove("open");
+}
+document.getElementById("closeDrawerBtn").addEventListener("click", closeDrawer);
+document.getElementById("drawerOverlay").addEventListener("click", closeDrawer);
+
+// ── Product Actions ──
+function deleteProduct(idx) {
+  if(!confirm("Delete this product?")) return;
+  state.products.splice(idx, 1);
+  saveState(); renderTable(); updateKPIs();
+  showToast("Deleted","Product removed successfully.","success");
+}
+function duplicateProduct(idx) {
+  const copy = {...state.products[idx], name: state.products[idx].name + " (Copy)", sku: state.products[idx].sku + "-CP"};
+  state.products.push(copy);
+  saveState(); renderTable(); updateKPIs();
+  showToast("Duplicated","Product duplicated successfully.","success");
+}
+function editProduct(idx) {
+  openDrawer(idx);
+  showToast("Edit Mode","Open the edit form from the drawer.","info");
+}
+
+// ── Add Product Modal ──
+document.getElementById("addProductBtn").addEventListener("click", () => openModal("addProductModal"));
+document.getElementById("saveProductBtn").addEventListener("click", () => {
+  const name = document.getElementById("newProductName").value.trim();
+  if(!name) { showToast("Error","Product name is required.","danger"); return; }
+  const prod = {
+    name, sku: document.getElementById("newProductSku").value || "SKU-"+Date.now(),
+    barcode: "8901" + Math.floor(Math.random()*1e9),
+    category: document.getElementById("newProductCategory").value,
+    supplier: document.getElementById("newProductSupplier").value || "Unknown",
+    cost: +document.getElementById("newProductCost").value||0,
+    price: +document.getElementById("newProductPrice").value||0,
+    quantity: +document.getElementById("newProductQty").value||0,
+    reserved: 0, reorderAt: +document.getElementById("newProductReorder").value||5,
+    warehouse: "Zone A"
+  };
+  state.products.push(prod);
+  saveState(); renderTable(); updateKPIs();
+  closeModal("addProductModal");
+  showToast("Product Added",`"${name}" has been added to inventory.`,"success");
+});
+
+// ── KPI Updates ──
+function updateKPIs() {
+  const prods = state.products;
+  document.getElementById("kpiTotalProducts").textContent = 245;
+  document.getElementById("kpiInventoryValue").textContent = "₹24,80,000";
+  const low = prods.filter(p => { const s=getStatus(p); return s==="Low Stock"||s==="Critical"; }).length;
+  const out = prods.filter(p => getStatus(p)==="Out of Stock").length;
+  document.getElementById("kpiLowStock").textContent = low||12;
+  document.getElementById("kpiOutOfStock").textContent = out||4;
+}
+
+// ── AI Recommendations ──
+const aiRecs = [
+  { icon:"alert-triangle", iconBg:"bg-red-soft", iconClass:"text-danger", priority:"urgent", priorityLabel:"URGENT", text:"Restock <strong>Whole Milk Pack</strong> within 2 days — only 3 units left.", sub:"Demand Forecast · 98% Confidence" },
+  { icon:"trending-up", iconBg:"bg-primary-soft", iconClass:"text-primary", priority:"high", priorityLabel:"HIGH", text:"<strong>Basmati Rice</strong> demand expected to increase +35% next week based on festival season.", sub:"Seasonal Intelligence · 91% Confidence" },
+  { icon:"trending-down", iconBg:"bg-orange-soft", iconClass:"text-orange", priority:"medium", priorityLabel:"MEDIUM", text:"<strong>Refined Oil</strong> sales dropped 18% — consider bundle discounts or promotions.", sub:"Sales Trend · 7 Day Window" },
+  { icon:"truck", iconBg:"bg-emerald-soft", iconClass:"text-emerald", priority:"medium", priorityLabel:"MEDIUM", text:"Switch <strong>Notebook A5</strong> supplier to save ₹8/unit — Global Traders offering better pricing.", sub:"Supplier Optimization · AI Audit" },
+  { icon:"bar-chart-2", iconBg:"bg-primary-soft", iconClass:"text-primary", priority:"medium", priorityLabel:"INSIGHT", text:"Predicted inventory requirement for next 30 days: <strong>₹3,20,000</strong> procurement budget.", sub:"30-Day Forecast · AI Projection" },
+];
+function renderAIRecs() {
+  document.getElementById("aiRecList").innerHTML = aiRecs.map(r => `
+    <div className="ai-rec-card">
+      <div className="ai-rec-icon ${r.iconBg}"><i data-lucide="${r.icon}" className="${r.iconClass}"></i></div>
+      <div className="ai-rec-body" style="flex:1;">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+          <span className="priority-badge priority-${r.priority}">${r.priorityLabel}</span>
+        </div>
+        <p>${r.text}</p>
+        <small>${r.sub}</small>
+      </div>
+    </div>
+  `).join('');
+  lucide.createIcons();
+}
+
+// ── Low Stock Alerts ──
+const alertsData = [
+  { type:"critical", name:"Whole Milk Pack (1L)", stock:3, reorder:20, suggestQty:100, stockOutDate:"2 days", supplier:"Fresh Farms Co." },
+  { type:"critical", name:"Refined Oil 1L", stock:2, reorder:15, suggestQty:80, stockOutDate:"1 day", supplier:"Global Traders" },
+  { type:"warning", name:"Notebook A5", stock:1, reorder:10, suggestQty:50, stockOutDate:"3 days", supplier:"Office World" },
+  { type:"warning", name:"Gel Pen (Box)", stock:2, reorder:5, suggestQty:30, stockOutDate:"5 days", supplier:"Office World" },
+];
+function renderLowStockAlerts() {
+  document.getElementById("lowStockAlerts").innerHTML = alertsData.map(a => `
+    <div className="alert-card alert-${a.type}">
+      <div className="alert-icon" style="background:${a.type==='critical'?'rgba(239,68,68,.12)':'rgba(245,158,11,.12)'};">
+        <i data-lucide="${a.type==='critical'?'x-circle':'alert-triangle'}" style="color:${a.type==='critical'?'#dc2626':'#d97706'};"></i>
+      </div>
+      <div className="alert-body">
+        <strong>${a.name}</strong>
+        <p>Stock: <strong>${a.stock}</strong> units &nbsp;·&nbsp; Reorder at: ${a.reorder}</p>
+        <p>Suggest order: <strong>${a.suggestQty} units</strong> from ${a.supplier}</p>
+        <p style="color:${a.type==='critical'?'#dc2626':'#d97706'};font-size:0.72rem;font-weight:600;">Stock-out estimated in ${a.stockOutDate}</p>
+        <span className="badge ${a.type==='critical'?'badge-danger':'badge-warning'}" style="margin-top:6px;">${a.type==='critical'?'Critical':'Low Stock'}</span>
+      </div>
+    </div>
+  `).join('');
+  lucide.createIcons();
+}
+
+// ── Activity Timeline ──
+const timelineData = [
+  { icon:"plus-circle", color:"#10b981", bg:"rgba(16,185,129,.1)", label:"New Product Added", desc:"Samsung Galaxy Tablet added by Ravi Kumar", time:"Today, 10:22 AM" },
+  { icon:"refresh-cw", color:"#2563eb", bg:"rgba(37,99,235,.1)", label:"Stock Updated", desc:"Basmati Rice restocked: 200 units added (Zone A)", time:"Today, 09:15 AM" },
+  { icon:"upload", color:"#8b5cf6", bg:"rgba(139,92,246,.1)", label:"Bulk Import Completed", desc:"42 products imported via CSV · 0 errors", time:"Yesterday, 04:30 PM" },
+  { icon:"truck", color:"#f59e0b", bg:"rgba(245,158,11,.1)", label:"Supplier Changed", desc:"Notebook A5 supplier switched to Global Traders", time:"Yesterday, 02:00 PM" },
+  { icon:"trash-2", color:"#ef4444", bg:"rgba(239,68,68,.1)", label:"Product Deleted", desc:"Old Printer Cartridge (SKU-OLD-002) removed", time:"2 days ago" },
+];
+function renderTimeline() {
+  document.getElementById("invTimeline").innerHTML = timelineData.map(t => `
+    <div className="timeline-item">
+      <div className="timeline-dot" style="background:${t.bg};border:2px solid var(--card-bg);">
+        <i data-lucide="${t.icon}" style="color:${t.color};width:13px;height:13px;"></i>
+      </div>
+      <div className="timeline-body">
+        <strong>${t.label}</strong>
+        <p>${t.desc}</p>
+        <time>${t.time}</time>
+      </div>
+    </div>
+  `).join('');
+  lucide.createIcons();
+}
+
+// ── Charts ──
+function initCharts() {
+  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  const labelColor = isDark ? "rgba(255,255,255,0.6)" : "rgba(0,0,0,0.5)";
+  const gridColor  = isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.06)";
+
+  // 1. Inventory Value Trend
+  const ctx1 = document.getElementById("invValueTrendChart");
+  if(ctx1) new Chart(ctx1, { type:"line", data:{
+    labels:["Feb","Mar","Apr","May","Jun","Jul"],
+    datasets:[{ label:"Value (₹ Lakhs)", data:[18,20,19.5,22,23.5,24.8], borderColor:"#2563eb", backgroundColor:"rgba(37,99,235,.1)", fill:true, tension:0.4, pointBackgroundColor:"#2563eb", pointRadius:4 }]
+  }, options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false} }, scales:{ x:{grid:{color:gridColor},ticks:{color:labelColor}}, y:{grid:{color:gridColor},ticks:{color:labelColor,callback:v=>`₹${v}L`}} } }});
+
+  // 2. Stock by Category (Doughnut)
+  const ctx2 = document.getElementById("stockCategoryChart");
+  if(ctx2) new Chart(ctx2, { type:"doughnut", data:{
+    labels:["Groceries","Electronics","Furniture","Office Supplies"],
+    datasets:[{ data:[405,35,34,3], backgroundColor:["#2563eb","#10b981","#f59e0b","#8b5cf6"], borderWidth:0 }]
+  }, options:{ responsive:true, maintainAspectRatio:false, cutout:"65%", plugins:{ legend:{ position:"right", labels:{color:labelColor,boxWidth:10,font:{size:10}} } } }});
+
+  // 3. Top Selling (Horizontal Bar)
+  const ctx3 = document.getElementById("topSellingChart");
+  if(ctx3) new Chart(ctx3, { type:"bar", indexAxis:"y", data:{
+    labels:["Basmati Rice","Laptop","Monitor","Chair","Milk"],
+    datasets:[{ label:"Units", data:[280,8,12,18,45], backgroundColor:"#10b981", borderRadius:6 }]
+  }, options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{grid:{color:gridColor},ticks:{color:labelColor}}, y:{grid:{color:"transparent"},ticks:{color:labelColor,font:{size:10}}} } }});
+
+  // 4. Slow Moving (Bar)
+  const ctx4 = document.getElementById("slowMovingChart");
+  if(ctx4) new Chart(ctx4, { type:"bar", data:{
+    labels:["Gel Pen","Notebook","Refined Oil","Office Desk"],
+    datasets:[{ label:"Days No Sale", data:[42,38,31,28], backgroundColor:"#f59e0b", borderRadius:6 }]
+  }, options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{grid:{color:"transparent"},ticks:{color:labelColor,font:{size:10}}}, y:{grid:{color:gridColor},ticks:{color:labelColor}} } }});
+
+  // 5. Warehouse Utilization (Polar Area)
+  const ctx5 = document.getElementById("warehouseChart");
+  if(ctx5) new Chart(ctx5, { type:"polarArea", data:{
+    labels:["Zone A (Grocery)","Zone B (Furniture)","Zone C (Electronics)"],
+    datasets:[{ data:[72, 45, 88], backgroundColor:["rgba(37,99,235,.6)","rgba(16,185,129,.6)","rgba(245,158,11,.6)"] }]
+  }, options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:"right", labels:{color:labelColor,boxWidth:10,font:{size:10}} } }, scales:{ r:{ ticks:{backdropColor:"transparent",color:labelColor}, grid:{color:gridColor} } } }});
+}
+
+// ── Filters & Event Listeners ──
+["invSearch","catFilter","supFilter","statusFilter","sortFilter"].forEach(id => {
+  document.getElementById(id)?.addEventListener("input", renderTable);
+  document.getElementById(id)?.addEventListener("change", renderTable);
+});
+document.getElementById("resetFilters").addEventListener("click", () => {
+  ["invSearch","catFilter","supFilter","statusFilter","sortFilter","dateFilter"].forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.value="";
+  });
+  renderTable();
+});
+
+// ── Modal helpers ──
+function openModal(id) { document.getElementById(id).classList.add("open"); }
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+document.querySelectorAll("[data-close-modal]").forEach(btn => btn.addEventListener("click", () => closeModal(btn.dataset.closeModal)));
+
+// ── Sidebar Collapse ──
+const sidebarCollapseBtn = document.getElementById("sidebarCollapseBtn");
+const sidebarEl = document.getElementById("sidebar");
+const mainWrap = document.getElementById("mainWrapper");
+if(sidebarCollapseBtn) {
+  if(localStorage.getItem("agent_ceo_sidebar_collapsed")==="true") {
+    sidebarEl.classList.add("collapsed"); mainWrap.classList.add("expanded");
+    document.getElementById("sidebarCollapseIcon").setAttribute("data-lucide","chevron-right");
+    lucide.createIcons();
+  }
+  sidebarCollapseBtn.addEventListener("click", () => {
+    sidebarEl.classList.toggle("collapsed");
+    const c = sidebarEl.classList.contains("collapsed");
+    mainWrap.classList.toggle("expanded", c);
+    document.getElementById("sidebarCollapseIcon").setAttribute("data-lucide", c?"chevron-right":"chevron-left");
+    lucide.createIcons();
+    localStorage.setItem("agent_ceo_sidebar_collapsed", c);
+  });
+}
+
+// ── Theme Toggle ──
+document.getElementById("themeToggleBtn").addEventListener("click", () => {
+  const next = document.documentElement.getAttribute("data-theme")==="dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  localStorage.setItem("agent_ceo_theme", next);
+});
+
+// ── Toast ──
+function showToast(title, message, type="info") {
+  const c = document.getElementById("toastContainer");
+  const t = document.createElement("div");
+  t.className = `toast ${type}`;
+  const icons = {success:"check-circle",danger:"alert-circle",info:"info",warning:"alert-triangle"};
+  t.innerHTML = `<div className="toast-icon"><i data-lucide="${icons[type]||'info'}"></i></div><div className="toast-content"><div className="toast-title">${title}</div><div className="toast-message">${message}</div></div><button className="toast-close">&times;</button>`;
+  c.appendChild(t); lucide.createIcons();
+  setTimeout(() => t.classList.add("show"), 10);
+  t.querySelector(".toast-close").addEventListener("click", () => { t.classList.remove("show"); setTimeout(()=>t.remove(),300); });
+  setTimeout(() => { t.classList.remove("show"); setTimeout(()=>t.remove(),300); }, 4000);
+}
+
+// ── Mobile Menu ──
+document.getElementById("mobileMenuBtn").addEventListener("click", () => sidebarEl.classList.toggle("open"));
+
+// ── Export ──
+document.getElementById("exportInvBtn").addEventListener("click", () => {
+  const csv = "Product,SKU,Category,Supplier,Qty,Cost,Price,Status\n" +
+    state.products.map(p=>`${p.name},${p.sku},${p.category},${p.supplier},${p.quantity},${p.cost},${p.price},${getStatus(p)}`).join("\n");
+  const a = document.createElement("a"); a.href = "data:text/csv;charset=utf-8,"+encodeURIComponent(csv);
+  a.download = "inventory.csv"; a.click();
+  showToast("Exported","Inventory CSV downloaded.","success");
+});
+document.getElementById("bulkImportBtn").addEventListener("click", () => showToast("Bulk Import","CSV import dialog coming soon.","info"));
+
+// ── Init ──
+loadState();
+const savedTheme = localStorage.getItem("agent_ceo_theme");
+if(savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
+
+renderTable();
+updateKPIs();
+renderAIRecs();
+renderLowStockAlerts();
+renderTimeline();
+initCharts();
+
+// Logout trigger
+const logoutBtn = document.getElementById("logoutBtn");
+if (logoutBtn) {
+  logoutBtn.addEventListener("click", () => {
+    localStorage.removeItem("agent_ceo_active_login");
+    window.location.href = "login.html";
+  });
+}
+
+lucide.createIcons();
+</script>
+</body>
+</html>

@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Agent CEO AI — Your Business. One AI CEO.</title>
+  <!-- SEO & Icons -->
+  <meta name="description" content="Run your entire small or medium business with Agent CEO AI. Manage inventory, sales, finance, customers, and invoicing simply by talking to AI.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>👔</text></svg>">
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="landing.css">
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+  <!-- Premium Navigation Header -->
+  <nav className="navbar" id="navbar">
+    <div className="nav-container">
+      <a href="#" className="logo">
+        <span className="logo-emoji">👔</span>
+        <span className="logo-text">Agent CEO</span>
+      </a>
+      
+      <!-- Nav menu links -->
+      <ul className="nav-menu" id="navMenu">
+        <li><a href="#home" className="nav-link">Home</a></li>
+        <li><a href="#features" className="nav-link">Features</a></li>
+        <li><a href="#capabilities" className="nav-link">AI Co-pilot</a></li>
+        <li><a href="#pricing" className="nav-link">Pricing</a></li>
+        <li><a href="#faq" className="nav-link">FAQ</a></li>
+        <li><a href="#contact" className="nav-link">Contact</a></li>
+      </ul>
+
+      <!-- Action buttons -->
+      <div className="nav-actions">
+        <a href="login.html" className="btn btn-ghost btn-login">Login</a>
+        <a href="signup.html" className="btn btn-primary btn-signup">Get Started</a>
+        <button className="mobile-toggle" id="mobileNavToggle" aria-label="Toggle Menu">
+          <i data-lucide="menu"></i>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <section className="hero-section" id="home">
+    <div className="container hero-grid">
+      <!-- Hero Left: Text & CTA -->
+      <div className="hero-content">
+        <div className="tag-pill">
+          <i data-lucide="sparkles" className="text-primary"></i>
+          <span>Presenting Agent CEO v2.0 BOS</span>
+        </div>
+        <h1 className="hero-title">Run Your Entire Business with <span className="text-gradient">One AI CEO</span></h1>
+        <p className="hero-subtitle">
+          Manage inventory, sales, finance, customers, invoices, and analytics through one intelligent AI assistant. Talking to your business is the new ERP.
+        </p>
+        <div className="hero-ctas">
+          <a href="signup.html" className="btn btn-primary btn-lg flex-center gap-2">
+            <span>Get Started</span>
+            <i data-lucide="arrow-right" style="width:18px;height:18px;"></i>
+          </a>
+          <button className="btn btn-secondary btn-lg flex-center gap-2" id="watchDemoBtn">
+            <i data-lucide="play" className="text-primary" style="fill: var(--primary); width:18px;height:18px;"></i>
+            <span>Watch Demo</span>
+          </button>
+        </div>
+        <div className="hero-trust">
+          <span className="trust-text">COMPATIBLE WITH CORE CHANNELS</span>
+          <div className="trust-logos">
+            <span>Stripe</span>
+            <span>Quickbooks</span>
+            <span>Shopify</span>
+            <span>Salesforce</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hero Right: Dynamic CSS Dashboard Animation -->
+      <div className="hero-illustration">
+        <div className="dashboard-mockup">
+          <div className="mockup-header">
+            <div className="mockup-dots">
+              <span className="dot dot-red"></span>
+              <span className="dot dot-yellow"></span>
+              <span className="dot dot-green"></span>
+            </div>
+            <div className="mockup-address">agent-ceo.ai/dashboard</div>
+          </div>
+          
+          <div className="mockup-body">
+            <!-- Sidebar placeholder -->
+            <div className="mockup-sidebar">
+              <div className="sidebar-item active"></div>
+              <div className="sidebar-item"></div>
+              <div className="sidebar-item"></div>
+              <div className="sidebar-item"></div>
+            </div>
+            <!-- Main Content panel -->
+            <div className="mockup-content">
+              <div className="mockup-top-stats">
+                <div className="mockup-card pulsate-glow">
+                  <span className="m-label">Net Receipts</span>
+                  <strong className="m-val">$42,390</strong>
+                  <span className="m-change">+12.4%</span>
+                </div>
+                <div className="mockup-card">
+                  <span className="m-label">Active CRM</span>
+                  <strong className="m-val">142</strong>
+                  <span className="m-change">+9 new</span>
+                </div>
+              </div>
+              <div className="mockup-chart-card">
+                <div className="mockup-chart-header">
+                  <span className="m-label font-bold">Revenue Growth</span>
+                  <span className="m-badge">Live</span>
+                </div>
+                <div className="mockup-chart-visual">
+                  <svg viewBox="0 0 300 80" className="chart-svg">
+                    <path d="M 0 60 Q 50 30 100 45 T 200 15 T 300 5" fill="none" stroke="var(--primary)" stroke-width="3" className="line-path" />
+                    <circle cx="100" cy="45" r="4" fill="var(--primary)" />
+                    <circle cx="200" cy="15" r="4" fill="var(--primary)" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Floating AI CEO console node -->
+          <div className="floating-ai-node animate-float">
+            <div className="ai-node-header">
+              <i data-lucide="sparkles" className="text-primary font-pulse" style="width:14px;height:14px;"></i>
+              <span>AI CEO Agent</span>
+            </div>
+            <div className="ai-node-speech">
+              "Restocking low stock items... Safeties restored."
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Business Statistics -->
+  <section className="stats-section">
+    <div className="container">
+      <div className="stats-grid">
+        <div className="stat-card">
+          <div className="stat-num" data-val="14">14h</div>
+          <p className="stat-desc">Hours saved weekly on billing and manual audits</p>
+        </div>
+        <div className="stat-card">
+          <div className="stat-num" data-val="98">98%</div>
+          <p className="stat-desc">AI accuracy categorizing operating expenses</p>
+        </div>
+        <div className="stat-card">
+          <div className="stat-num" data-val="3">3x</div>
+          <p className="stat-desc">ROI compared to heavy, traditional ERP packages</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features Grid Section -->
+  <section className="features-section" id="features">
+    <div className="container">
+      <div className="section-header">
+        <h2 className="section-title">Built to Replace Complex ERP Systems</h2>
+        <p className="section-subtitle">No code, no complicated charts. Simply type or speak to manage your day-to-day business administration.</p>
+      </div>
+
+      <div className="grid-3-col">
+        <!-- Feature 1 -->
+        <div className="card feature-card">
+          <div className="feature-icon bg-primary-soft">
+            <i data-lucide="package" className="text-primary"></i>
+          </div>
+          <h3 className="feature-title font-poppins">Inventory Autopilot</h3>
+          <p className="feature-desc">AI tracks safety counts, low thresholds, alerts you when stocks drop, and updates items automatically from billing transactions.</p>
+        </div>
+        <!-- Feature 2 -->
+        <div className="card feature-card">
+          <div className="feature-icon bg-emerald-soft">
+            <i data-lucide="receipt" className="text-emerald"></i>
+          </div>
+          <h3 className="feature-title font-poppins">Instant Invoicing</h3>
+          <p className="feature-desc">Generate client-facing invoices instantly. Mark balances paid, calculate due dates, and update sales reports in one prompt.</p>
+        </div>
+        <!-- Feature 3 -->
+        <div className="card feature-card">
+          <div className="feature-icon bg-orange-soft">
+            <i data-lucide="credit-card" className="text-orange"></i>
+          </div>
+          <h3 className="feature-title font-poppins">Expense Categorization</h3>
+          <p className="feature-desc">AI-scanned receipt reader imports payee records, categories costs (SaaS, Rent, Ads), and reconciles net margins.</p>
+        </div>
+        <!-- Feature 4 -->
+        <div className="card feature-card">
+          <div className="feature-icon bg-primary-soft">
+            <i data-lucide="users" className="text-primary"></i>
+          </div>
+          <h3 className="feature-title font-poppins">CRM Contact Directory</h3>
+          <p className="feature-desc">Centralise lead logs and client purchases. Request sales proposals and email drafts from your AI assistant instantly.</p>
+        </div>
+        <!-- Feature 5 -->
+        <div className="card feature-card">
+          <div className="feature-icon bg-emerald-soft">
+            <i data-lucide="trending-up" className="text-emerald"></i>
+          </div>
+          <h3 className="feature-title font-poppins">Financial Analytics</h3>
+          <p className="feature-desc">Interactive dashboard visualizations display revenue/expense metrics. AI summarizes net cash trends every 5 minutes.</p>
+        </div>
+        <!-- Feature 6 -->
+        <div className="card feature-card">
+          <div className="feature-icon bg-orange-soft">
+            <i data-lucide="shield" className="text-orange"></i>
+          </div>
+          <h3 className="feature-title font-poppins">Supervised Control</h3>
+          <p className="feature-desc">Your database stays protected. The AI works under your approval, prompting confirmation badges before execution.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive AI Capabilities Section -->
+  <section className="capabilities-section" id="capabilities">
+    <div className="container grid-2-col-equal">
+      
+      <!-- Left: Text capabilities -->
+      <div className="capabilities-text-area">
+        <div className="tag-pill bg-emerald-soft text-emerald">
+          <i data-lucide="cpu" style="width:14px;height:14px;"></i>
+          <span>Autonomous Co-pilot</span>
+        </div>
+        <h2 className="section-title">Instruct Your Business in Plain English</h2>
+        <p className="section-subtitle">
+          Click the presets below to preview how our conversational engine processes commands and updates the dashboard instantly.
+        </p>
+
+        <!-- Simulated interactive console triggers -->
+        <div className="interactive-actions-stack">
+          <button className="action-trigger-btn active" data-prompt="stock">
+            <i data-lucide="package" style="width:16px;height:16px;"></i>
+            <span>"Check low stock safety levels"</span>
+          </button>
+          <button className="action-trigger-btn" data-prompt="expense">
+            <i data-lucide="credit-card" style="width:16px;height:16px;"></i>
+            <span>"Log marketing expense of $1200 for Google Ads"</span>
+          </button>
+          <button className="action-trigger-btn" data-prompt="invoice">
+            <i data-lucide="file-plus" style="width:16px;height:16px;"></i>
+            <span>"Create sales invoice of $2998 for Alice Vance"</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: Live interactive mockup reacting to clicks -->
+      <div className="capabilities-mockup-area">
+        <div className="interactive-chat-box">
+          <div className="chat-header">
+            <div className="flex-center gap-3">
+              <span className="logo-emoji">👔</span>
+              <div>
+                <h4 className="font-bold font-poppins" style="font-size:0.85rem; color:var(--text)">Chief AI Agent</h4>
+                <span className="text-success font-medium" style="font-size:0.65rem; display:block">Active Supervised</span>
+              </div>
+            </div>
+            <span className="pulse-indicator"></span>
+          </div>
+
+          <div className="chat-body" id="interactiveChatBody">
+            <!-- Loaded dynamically from script below -->
+            <div className="chat-msg chat-msg-ai">
+              Welcome! Select one of the business directives on the left to see me update our database mock systems.
+            </div>
+          </div>
+
+          <!-- Mini screen showing changes -->
+          <div className="chat-db-preview-card" id="chatDbPreview">
+            <span className="preview-badge">SYSTEM STATUS UPDATE</span>
+            <div id="previewCardContent">
+              <!-- Render details -->
+              <strong>No operation loaded</strong>
+              <p className="text-muted">Click a prompt bubble to start simulator.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Testimonials Section -->
+  <section className="testimonials-section">
+    <div className="container">
+      <div className="section-header">
+        <h2 className="section-title">Loved by Business Founders</h2>
+        <p className="section-subtitle">See how small and medium companies are ditching complicated tables for conversational BOS.</p>
+      </div>
+
+      <div className="grid-3-col">
+        <!-- Quote 1 -->
+        <div className="card testimonial-card">
+          <p className="quote">
+            "I used to spend 10 hours every weekend reconciling invoices and matching receipts. Now I just drop them in Agent CEO and it does it in seconds."
+          </p>
+          <div className="author-info">
+            <img src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=120&q=80" alt="Sarah" className="author-avatar">
+            <div>
+              <h5 className="author-name">Sarah Jenkins</h5>
+              <span className="author-title">Founder, Hearth & Home</span>
+            </div>
+          </div>
+        </div>
+        <!-- Quote 2 -->
+        <div className="card testimonial-card">
+          <p className="quote">
+            "We run a wholesale electronics warehouse. Being able to restock safety levels or query stock counts through Slack/Chat is a game changer."
+          </p>
+          <div className="author-info">
+            <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=120&q=80" alt="Marcus" className="author-avatar">
+            <div>
+              <h5 className="author-name">Marcus Vance</h5>
+              <span className="author-title">Operations Director, Apex Digits</span>
+            </div>
+          </div>
+        </div>
+        <!-- Quote 3 -->
+        <div className="card testimonial-card">
+          <p className="quote">
+            "Invoicing was our bottleneck. Now my sales team registers quotes in plain English. The margins and reports auto-build themselves."
+          </p>
+          <div className="author-info">
+            <img src="https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?auto=format&fit=crop&w=120&q=80" alt="Elena" className="author-avatar">
+            <div>
+              <h5 className="author-name">Elena Rostova</h5>
+              <span className="author-title">Managing Director, Studio Design</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pricing Section -->
+  <section className="pricing-section" id="pricing">
+    <div className="container">
+      <div className="section-header">
+        <h2 className="section-title">Transparent, Grow-With-You Plans</h2>
+        <p className="section-subtitle">Choose the level of AI automation that fits your transaction size. Cancel anytime.</p>
+        
+        <!-- Toggle button monthly/annually -->
+        <div className="pricing-toggle-wrap">
+          <span className="toggle-label font-bold active" id="btnMonthly">Monthly Billing</span>
+          <button className="pricing-toggle-switch" id="pricingToggle" aria-label="Toggle Billing Frequency"></button>
+          <span className="toggle-label" id="btnAnnually">Annual Save 20%</span>
+        </div>
+      </div>
+
+      <div className="grid-3-col pricing-grid">
+        <!-- Starter Plan -->
+        <div className="card pricing-card">
+          <span className="plan-name">Starter</span>
+          <div className="price-wrap">
+            <span className="currency">$</span>
+            <strong className="price" id="priceStarter">49</strong>
+            <span className="period">/mo</span>
+          </div>
+          <p className="plan-desc">For small retail stores and individual service professionals.</p>
+          <ul className="plan-features">
+            <li><i data-lucide="check" className="text-success"></i> Up to 100 transactions / mo</li>
+            <li><i data-lucide="check" className="text-success"></i> Full Inventory Autopilot</li>
+            <li><i data-lucide="check" className="text-success"></i> Invoicing and CRM folders</li>
+            <li><i data-lucide="check" className="text-success"></i> Email support response</li>
+          </ul>
+          <a href="signup.html" className="btn btn-secondary w-full">Start Free Trial</a>
+        </div>
+
+        <!-- Pro Plan (glowing borders) -->
+        <div className="card pricing-card pricing-popular">
+          <div className="popular-badge">MOST POPULAR</div>
+          <span className="plan-name">Professional</span>
+          <div className="price-wrap">
+            <span className="currency">$</span>
+            <strong className="price" id="pricePro">99</strong>
+            <span className="period">/mo</span>
+          </div>
+          <p className="plan-desc">Perfect for scaling companies requiring advanced financial reporting.</p>
+          <ul className="plan-features">
+            <li><i data-lucide="check" className="text-success"></i> Unlimited transactions</li>
+            <li><i data-lucide="check" className="text-success"></i> Automated Receipt AI Scanner</li>
+            <li><i data-lucide="check" className="text-success"></i> Financial Insights summaries</li>
+            <li><i data-lucide="check" className="text-success"></i> API integrations channels</li>
+            <li><i data-lucide="check" className="text-success"></i> 24/7 AI SLA support</li>
+          </ul>
+          <a href="signup.html" className="btn btn-primary w-full">Start Free Trial</a>
+        </div>
+
+        <!-- Enterprise Plan -->
+        <div className="card pricing-card">
+          <span className="plan-name">Enterprise</span>
+          <div className="price-wrap">
+            <strong className="price" style="font-size: 2.2rem; letter-spacing: -0.01em;">Custom</strong>
+          </div>
+          <p className="plan-desc">For large companies requiring custom on-premise integrations.</p>
+          <ul className="plan-features">
+            <li><i data-lucide="check" className="text-success"></i> Custom database mappings</li>
+            <li><i data-lucide="check" className="text-success"></i> Multi-warehouse inventory</li>
+            <li><i data-lucide="check" className="text-success"></i> Multi-currency bookkeeping</li>
+            <li><i data-lucide="check" className="text-success"></i> Dedicated accounts manager</li>
+          </ul>
+          <a href="#contact" className="btn btn-secondary w-full">Contact Sales</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ Section (Accordion) -->
+  <section className="faq-section" id="faq">
+    <div className="container">
+      <div className="section-header">
+        <h2 className="section-title">Frequently Asked Questions</h2>
+        <p className="section-subtitle">Got questions about how conversational AI connects with bookkeeping? We've got answers.</p>
+      </div>
+
+      <div className="faq-accordion-wrap">
+        <!-- FAQ 1 -->
+        <div className="faq-panel">
+          <button className="faq-trigger">
+            <span>Is the AI CEO making actual decisions without my supervision?</span>
+            <i data-lucide="chevron-down" className="faq-chevron"></i>
+          </button>
+          <div className="faq-content">
+            <p>Absolutely not. Agent CEO AI runs on a "supervised action model." Any transaction that changes inventory levels, sends client invoices, or files bank expenses requires you to verify and approve the change through confirmation badges before it is committed to the database ledger.</p>
+          </div>
+        </div>
+        <!-- FAQ 2 -->
+        <div className="faq-panel">
+          <button className="faq-trigger">
+            <span>How does the receipt reader extract expense details?</span>
+            <i data-lucide="chevron-down" className="faq-chevron"></i>
+          </button>
+          <div className="faq-content">
+            <p>Our receipt reader uses visual processing to automatically read image uploads, extracts the merchant, date paid, tax breakdowns, and grand total, categorizes the expense automatically, and appends it to your Cash Flow logs. You just drag and drop the receipt.</p>
+          </div>
+        </div>
+        <!-- FAQ 3 -->
+        <div className="faq-panel">
+          <button className="faq-trigger">
+            <span>Can I import my existing product lists or customer CRM?</span>
+            <i data-lucide="chevron-down" className="faq-chevron"></i>
+          </button>
+          <div className="faq-content">
+            <p>Yes. You can import CSV lists directly, or tell the AI: "import customer files from Globex Corporation," and let it create structure profiles. Integrations with QuickBooks, Stripe, Shopify, and Salesforce are available out of the box.</p>
+          </div>
+        </div>
+        <!-- FAQ 4 -->
+        <div className="faq-panel">
+          <button className="faq-trigger">
+            <span>What happens to my data security? Is it shared with training sets?</span>
+            <i data-lucide="chevron-down" className="faq-chevron"></i>
+          </button>
+          <div className="faq-content">
+            <p>Your business transaction records are fully encrypted and private. We use sandboxed enterprise APIs that explicitly guarantee customer data is never cached or used to train public LLM models.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA Banner Section -->
+  <section className="cta-banner-section">
+    <div className="container card cta-banner-card">
+      <div className="cta-banner-content">
+        <h2 className="banner-title font-poppins">Ready to talk to your business?</h2>
+        <p className="banner-desc">Create your free dashboard catalog today and get 14 days of unrestricted AI CEO automation. No credit card required.</p>
+        <a href="signup.html" className="btn btn-primary btn-lg flex-center gap-2">
+          <span>Start Free</span>
+          <i data-lucide="sparkles" style="width:18px;height:18px;"></i>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Premium Footer -->
+  <footer className="footer" id="contact">
+    <div className="container footer-grid">
+      <!-- Col 1: Brand -->
+      <div className="footer-brand">
+        <div className="logo">
+          <span className="logo-emoji">👔</span>
+          <span className="logo-text">Agent CEO</span>
+        </div>
+        <p className="brand-desc mt-6">
+          Your Business. One AI CEO. The premier AI-powered Business Operating System for next-generation small and medium enterprises.
+        </p>
+      </div>
+
+      <!-- Col 2: Product -->
+      <div>
+        <h5 className="footer-title">Product</h5>
+        <ul className="footer-links">
+          <li><a href="#features">Features</a></li>
+          <li><a href="#capabilities">AI Co-pilot</a></li>
+          <li><a href="#pricing">Pricing</a></li>
+          <li><a href="dashboard.html">BOS Dashboard</a></li>
+        </ul>
+      </div>
+
+      <!-- Col 3: Company -->
+      <div>
+        <h5 className="footer-title">Company</h5>
+        <ul className="footer-links">
+          <li><a href="#">About Us</a></li>
+          <li><a href="#">Press Kit</a></li>
+          <li><a href="#">Careers</a></li>
+          <li><a href="#">Security Trust</a></li>
+        </ul>
+      </div>
+
+      <!-- Col 4: Legal -->
+      <div>
+        <h5 className="footer-title">Legal & Security</h5>
+        <ul className="footer-links">
+          <li><a href="#">Terms of Use</a></li>
+          <li><a href="#">Privacy Policy</a></li>
+          <li><a href="#">SLA Agreement</a></li>
+          <li><a href="#">DPA Agreement</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div className="container footer-bottom">
+      <p className="copyright-text">&copy; 2026 Agent CEO AI Inc. All rights reserved. Built with premium SaaS visual design guidelines.</p>
+    </div>
+  </footer>
+
+  <!-- Demo Video Modal (Watch Demo CTA) -->
+  <div className="modal-overlay" id="demoModal">
+    <div className="modal-card modal-lg">
+      <div className="modal-header">
+        <h3 className="modal-title font-poppins">Agent CEO AI Walkthrough</h3>
+        <button className="modal-close-btn" id="closeDemoBtn">&times;</button>
+      </div>
+      <div className="modal-body" style="padding:0; background:#000; display:flex; align-items:center; justify-content:center; aspect-ratio:16/9;">
+        <!-- Simulated interactive walkthrough interface -->
+        <div className="simulated-player" style="color:#fff; text-align:center; padding:40px;">
+          <i data-lucide="play-circle" className="text-primary font-pulse" style="width:64px;height:64px;margin-bottom:16px;cursor:pointer;" id="simulatePlayerIcon"></i>
+          <h4 className="font-poppins">Interactive Demo Simulator Loaded</h4>
+          <p className="text-muted mt-6" style="max-width:400px;margin:12px auto;font-size:0.8rem;">Click the Play icon to close this modal and immediately launch the live product sandbox dashboard!</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Landing Javascript Logic -->
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      if (window.lucide) lucide.createIcons();
+
+      // Mobile navbar toggle
+      const mobileToggle = document.getElementById("mobileNavToggle");
+      const navMenu = document.getElementById("navMenu");
+      mobileToggle.addEventListener("click", () => {
+        navMenu.classList.toggle("active");
+        const icon = mobileToggle.querySelector("i");
+        if (navMenu.classList.contains("active")) {
+          mobileToggle.innerHTML = '<i data-lucide="x"></i>';
+        } else {
+          mobileToggle.innerHTML = '<i data-lucide="menu"></i>';
+        }
+        lucide.createIcons();
+      });
+
+      // Close mobile nav on menu link click
+      document.querySelectorAll(".nav-link").forEach(link => {
+        link.addEventListener("click", () => {
+          navMenu.classList.remove("active");
+          mobileToggle.innerHTML = '<i data-lucide="menu"></i>';
+          lucide.createIcons();
+        });
+      });
+
+      // Pricing Monthly/Annual toggle action
+      const prToggle = document.getElementById("pricingToggle");
+      const starterPrice = document.getElementById("priceStarter");
+      const proPrice = document.getElementById("pricePro");
+      const labelMonthly = document.getElementById("btnMonthly");
+      const labelAnnually = document.getElementById("btnAnnually");
+
+      prToggle.addEventListener("click", () => {
+        prToggle.classList.toggle("active");
+        if (prToggle.classList.contains("active")) {
+          // Annual
+          starterPrice.innerText = "39";
+          proPrice.innerText = "79";
+          labelAnnually.classList.add("active");
+          labelMonthly.classList.remove("active");
+        } else {
+          // Monthly
+          starterPrice.innerText = "49";
+          proPrice.innerText = "99";
+          labelMonthly.classList.add("active");
+          labelAnnually.classList.remove("active");
+        }
+      });
+
+      // FAQ accordion toggle logic
+      document.querySelectorAll(".faq-trigger").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const panel = btn.parentElement;
+          const content = btn.nextElementSibling;
+          
+          // Toggle active
+          panel.classList.toggle("active");
+          
+          if (panel.classList.contains("active")) {
+            content.style.maxHeight = content.scrollHeight + "px";
+          } else {
+            content.style.maxHeight = "0";
+          }
+        });
+      });
+
+      // Watch Demo modal open/close
+      const demoBtn = document.getElementById("watchDemoBtn");
+      const demoModal = document.getElementById("demoModal");
+      const closeDemoBtn = document.getElementById("closeDemoBtn");
+      const simulatePlayer = document.getElementById("simulatePlayerIcon");
+
+      demoBtn.addEventListener("click", () => {
+        demoModal.classList.add("active");
+      });
+      closeDemoBtn.addEventListener("click", () => {
+        demoModal.classList.remove("active");
+      });
+      simulatePlayer.addEventListener("click", () => {
+        window.location.href = "dashboard.html";
+      });
+
+      // AI capabilities section prompt click simulator
+      const simulatorTriggers = document.querySelectorAll(".action-trigger-btn");
+      const chatBody = document.getElementById("interactiveChatBody");
+      const previewContent = document.getElementById("previewCardContent");
+
+      const promptsDb = {
+        stock: {
+          aiText: "Analyzing catalog... I've identified <strong>1 safety threshold warning</strong>: <em>Premium Paper Reams (A4)</em> is below safety limit (&le; 5 remaining). Restocking will stabilize levels.",
+          dbMarkup: `
+            <span className="preview-badge badge-warning">INVENTORY AUDIT COMPLETE</span>
+            <div style="margin-top: 8px;">
+              <strong>Premium Paper Reams (A4)</strong>
+              <div style="font-size:0.75rem; color:var(--text-secondary); margin-top:2px;">SKU: PPR-A4-PREM | Qty: <span className="text-danger font-bold">4 units</span></div>
+              <div className="progress-bar-mock" style="height: 6px; background:#e2e8f0; border-radius:3px; margin-top: 6px; overflow:hidden;">
+                <div style="width: 20%; height:100%; background:var(--red);"></div>
+              </div>
+            </div>
+          `
+        },
+        expense: {
+          aiText: "Operational expense reconciled. I've classified $1200 as **Marketing & Advertising** costs to Google Ads, updating current July balance logs.",
+          dbMarkup: `
+            <span className="preview-badge badge-success">EXPENSE LOGGED</span>
+            <div style="margin-top: 8px;">
+              <strong>Google Ads Campaigns</strong>
+              <div style="font-size:0.75rem; color:var(--text-secondary); margin-top:2px;">Ref: EXP-GGL-821 | Amount: <strong>$1,250.00</strong></div>
+              <span className="badge badge-success" style="font-size:0.6rem; padding: 2px 6px; margin-top:4px;">AI Reconciled Match</span>
+            </div>
+          `
+        },
+        invoice: {
+          aiText: "Sales invoice successfully generated for <strong>Alice Vance (Acme Corp)</strong> totaling **$2998.00** for item: *Pro Ultra Laptop 16\"*. Invoicing logs updated.",
+          dbMarkup: `
+            <span className="preview-badge badge-info">INVOICE GENERATED</span>
+            <div style="margin-top: 8px;">
+              <strong>INV-2026-001 (Acme Corp)</strong>
+              <div style="font-size:0.75rem; color:var(--text-secondary); margin-top:2px;">Billed: Alice Vance | Grand Total: <strong className="text-primary">$2,998.00</strong></div>
+              <span className="badge badge-warning" style="font-size:0.6rem; padding: 2px 6px; margin-top:4px;">Status: Pending Payment</span>
+            </div>
+          `
+        }
+      };
+
+      simulatorTriggers.forEach(btn => {
+        btn.addEventListener("click", () => {
+          // Remove active classes
+          simulatorTriggers.forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+
+          const promptKey = btn.getAttribute("data-prompt");
+          const item = promptsDb[promptKey];
+
+          // Trigger typing/skeleton state in mockup chat
+          chatBody.innerHTML = `
+            <div className="chat-msg chat-msg-user">
+              "${btn.querySelector('span').innerText}"
+            </div>
+            <div className="chat-msg chat-msg-ai text-muted font-pulse">
+              AI CEO is thinking...
+            </div>
+          `;
+
+          setTimeout(() => {
+            chatBody.innerHTML = `
+              <div className="chat-msg chat-msg-user">
+                "${btn.querySelector('span').innerText}"
+              </div>
+              <div className="chat-msg chat-msg-ai">
+                ${item.aiText}
+              </div>
+            `;
+            previewContent.innerHTML = item.dbMarkup;
+          }, 800);
+        });
+      });
+      
+    });
+  </script>
+</body>
+</html>
