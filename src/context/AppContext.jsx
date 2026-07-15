@@ -453,6 +453,29 @@ export const AppProvider = ({ children }) => {
 
     const grokKey = import.meta.env.VITE_GROK_API_KEY;
 
+    // Calculate Live Stats context dynamically
+    const todayDateStr = "2026-07-07";
+    const totalSalesSum = invoices.reduce((sum, i) => sum + i.amount, 0);
+    const totalProfitSum = invoices.reduce((sum, i) => sum + (i.profit || 0), 0);
+    const totalExpensesSum = expenses.reduce((sum, e) => sum + e.amount, 0);
+
+    const todayInvoices = invoices.filter(i => i.date === todayDateStr);
+    const todaySalesSum = todayInvoices.filter(i => i.status === 'Paid').reduce((sum, i) => sum + i.amount, 0);
+    const todayExpensesSum = expenses.filter(e => e.date === todayDateStr).reduce((sum, e) => sum + e.amount, 0);
+    const todayProfitSum = todaySalesSum - todayExpensesSum;
+
+    const lowStockList = products.filter(p => p.quantity <= p.minStock);
+    const lowStockCount = lowStockList.length;
+
+    const statsText = `System Date Context: ${todayDateStr}
+Live Financial Summary:
+- Today's Sales: ₹${todaySalesSum.toLocaleString('en-IN')}
+- Today's Expenses: ₹${todayExpensesSum.toLocaleString('en-IN')}
+- Today's Net Profit: ₹${todayProfitSum.toLocaleString('en-IN')}
+- Active Products in Inventory: ${products.length} registered entries
+- Low Stock alerts: ${lowStockCount} items (${lowStockList.map(p => `${p.name}: ${p.quantity} remaining`).join(', ') || 'none'})
+- Cumulative Margins: Total Sales ₹${totalSalesSum.toLocaleString('en-IN')}, Total Overhead Debits ₹${totalExpensesSum.toLocaleString('en-IN')}, Balance Sheet Profit ₹${totalProfitSum.toLocaleString('en-IN')}`;
+
     // Add loading indicator message
     setChatHistory(prev => [...prev, { sender: "ai", text: "Thinking...", time: timeStr, isLoading: true }]);
 
@@ -470,16 +493,33 @@ export const AppProvider = ({ children }) => {
       });
     };
 
+    const geminiKey = import.meta.env.VITE_GEMINI_API_KEY;
+    let apiUsed = false;
+    let parsed = null;
+
+    // Formatting the chat transcript history (last 8 messages)
+    const historyText = chatHistory
+      .slice(-8)
+      .map(msg => `${msg.sender === 'user' ? 'Client' : 'Co-pilot'}: ${msg.text}`)
+      .join('\n');
+
+    // 1. Try Grok NLP Engine
     if (grokKey && grokKey !== "your-grok-api-key" && grokKey.trim() !== "") {
       try {
         const productContext = products.map(p => `Name: "${p.name}", SKU: "${p.sku}", Price: ₹${p.price}, Cost: ₹${p.cost}, Stock: ${p.quantity} units, Supplier: "${p.supplier}"`).join('\n');
 
         const systemPrompt = `You are the Agent CEO Co-pilot, an intelligent business orchestrator.
 Analyze the user's natural language business command and identify their operations.
+
+Here is the LIVE business database metrics:
+${statsText}
+
+If they ask general questions, queries about stock levels, today's sales, profits, expenses, low stock items, or recommendations, answer them directly using the context above.
+
 Available products catalog:
 ${productContext}
 
-You must return a raw JSON object and nothing else. Do not wrap it in markdown block text (like \`\`\`json). The JSON structure should be:
+You must return a raw JSON object and nothing else. Do not wrap it in markdown block text (such as \`\`\`json). The JSON structure must be:
 {
   "action": "sale" | "restock" | "expense" | "query" | "general",
   "sku": "matching SKU here if action is sale or restock, otherwise null",
@@ -487,45 +527,139 @@ You must return a raw JSON object and nothing else. Do not wrap it in markdown b
   "payee": "vendor/store name if action is expense or restock, otherwise null",
   "amount": 200,
   "category": "Rent" | "Marketing" | "Software" | "Electricity" | "Transport" | "Supplier Purchases" or other category for expense, otherwise null",
-  "response": "A direct, short, professional 1-2 sentence response explaining what you did."
+  "response": "Your hyper-focused answer. Answer ONLY the specific question asked by the user. Do NOT mention any unsolicited metrics, do NOT output general summaries unless explicitly asked, and do NOT include help instructions."
 }
 
 Rules:
-1. For sale: deduct stock. Map SKU.
-2. For restock: add stock. Map SKU.
-3. For expense: store operational cost, vendor, amount.
-4. For query: check stock or financials.
+1. For sale: set action to "sale" and deduct stock (e.g. user says "remove 10bags", "deduct 5 kg", "reduce", "take out", "decrease", "use", "consume", "sold", "sell"). Map SKU.
+2. For restock: set action to "restock" and add stock (e.g. user says "add 2 units", "restock", "increase", "purchase from supplier", "buy to inventory", "receive", "bought"). Map SKU.
+3. For expense: set action to "expense" and store operational cost, vendor, amount.
+4. For query/general: check stock or financials and reply strictly to the question asked.
 5. If the product is not in list but mentioned, try your best to map it.`;
 
-        const apiResponse = await fetch("https://api.x.ai/v1/chat/completions", {
+        const apiResponse = await fetch("/xai-api/v1/chat/completions", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "Authorization": `Bearer ${grokKey}`
+            "Authorization": `Bearer ${grokKey.trim()}`
           },
           body: JSON.stringify({
             model: "grok-beta",
             messages: [
               { role: "system", content: systemPrompt },
-              { role: "user", content: raw }
+              { role: "user", content: `Recent Chat History Context:\n${historyText}\n\nCurrent user command: "${raw}"` }
             ],
             temperature: 0.1
           })
         });
 
-        if (!apiResponse.ok) {
-          throw new Error(`Grok API error: ${apiResponse.status}`);
+        if (apiResponse.ok) {
+          const resData = await apiResponse.json();
+          let responseText = resData.choices[0].message.content.trim();
+          if (responseText.startsWith("```")) {
+            responseText = responseText.replace(/```json|```/g, "").trim();
+          }
+          try {
+            parsed = JSON.parse(responseText);
+          } catch (jsonErr) {
+            const match = responseText.match(/\{[\s\S]*\}/);
+            if (match) {
+              parsed = JSON.parse(match[0]);
+            } else {
+              throw jsonErr;
+            }
+          }
+          apiUsed = true;
+        } else {
+          console.warn(`Grok API status ${apiResponse.status}, falling back to Gemini...`);
         }
+      } catch (err) {
+        console.warn("Grok processing error, trying Gemini fallback:", err);
+      }
+    }
 
-        const resData = await apiResponse.json();
-        let responseText = resData.choices[0].message.content.trim();
-        
-        // Strip markdown if model outputs it
-        if (responseText.startsWith("```")) {
-          responseText = responseText.replace(/```json|```/g, "").trim();
+    // 2. Try Gemini API Fallback (Google Studio free-tier)
+    if (!apiUsed && geminiKey && geminiKey !== "your-gemini-api-key" && geminiKey.trim() !== "") {
+      try {
+        const productContext = products.map(p => `Name: "${p.name}", SKU: "${p.sku}", Price: ₹${p.price}, Cost: ₹${p.cost}, Stock: ${p.quantity} units, Supplier: "${p.supplier}"`).join('\n');
+
+        const systemPrompt = `You are the Agent CEO Co-pilot, an intelligent business orchestrator.
+Analyze the user's natural language business command and identify their operations.
+
+Here is the LIVE business database metrics:
+${statsText}
+
+If they ask general questions, queries about stock levels, today's sales, profits, expenses, low stock items, or recommendations, answer them directly using the context above.
+
+Available products catalog:
+${productContext}
+
+You must return a raw JSON object and nothing else. The JSON structure must be:
+{
+  "action": "sale" | "restock" | "expense" | "query" | "general",
+  "sku": "matching SKU here if action is sale or restock, otherwise null",
+  "qty": 3,
+  "payee": "vendor/store name if action is expense or restock, otherwise null",
+  "amount": 200,
+  "category": "Rent" | "Marketing" | "Software" | "Electricity" | "Transport" | "Supplier Purchases" or other category for expense, otherwise null",
+  "response": "Your hyper-focused answer. Answer ONLY the specific question asked by the user. Do NOT mention any unsolicited metrics, do NOT output general summaries unless explicitly asked, and do NOT include help instructions. It must be written naturally following the conversation flow."
+}
+
+Rules:
+1. For sale: set action to "sale" and deduct stock (e.g. user says "remove 10bags", "deduct 5 kg", "reduce", "take out", "decrease", "use", "consume", "sold", "sell"). Map SKU.
+2. For restock: set action to "restock" and add stock (e.g. user says "add 2 units", "restock", "increase", "purchase from supplier", "buy to inventory", "receive", "bought"). Map SKU.
+3. For expense: set action to "expense" and store operational cost, vendor, amount.
+4. For query/general: check stock or financials and reply strictly to the question asked.
+5. If the product is not in list but mentioned, try your best to map it.`;
+
+        const apiResponse = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${geminiKey.trim()}`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            contents: [
+              {
+                role: "user",
+                parts: [
+                  { text: systemPrompt + `\n\nRecent Chat History Context:\n${historyText}\n\nUser natural language input command: "${raw}"\nFormat response STRICTLY as raw JSON representation without markdown wrapper.` }
+                ]
+              }
+            ],
+            generationConfig: {
+              responseMimeType: "application/json"
+            }
+          })
+        });
+
+        if (apiResponse.ok) {
+          const resData = await apiResponse.json();
+          let responseText = resData.candidates[0].content.parts[0].text.trim();
+          if (responseText.startsWith("```")) {
+            responseText = responseText.replace(/```json|```/g, "").trim();
+          }
+          try {
+            parsed = JSON.parse(responseText);
+          } catch (jsonErr) {
+            const match = responseText.match(/\{[\s\S]*\}/);
+            if (match) {
+              parsed = JSON.parse(match[0]);
+            } else {
+              throw jsonErr;
+            }
+          }
+          apiUsed = true;
+        } else {
+          console.warn(`Gemini API status ${apiResponse.status}, falling back to local patterns...`);
         }
-        
-        const parsed = JSON.parse(responseText);
+      } catch (err) {
+        console.warn("Gemini processing error, falling back to local patterns:", err);
+      }
+    }
+
+    // 3. Process API responses if successfully resolved
+    if (apiUsed && parsed) {
+      try {
         let actionTriggered = false;
 
         if (parsed.action === 'sale' && parsed.sku) {
@@ -606,7 +740,7 @@ Rules:
         }
         return;
       } catch (err) {
-        console.warn("Grok processing error, falling back to local patterns:", err);
+        console.warn("Error executing parsed API action, falling back:", err);
       }
     }
 
@@ -615,77 +749,78 @@ Rules:
     let isSuccess = false;
     const lowerRaw = raw.toLowerCase();
 
-    // 1. Verbatim Stock Query: "Show current stock of rice."
-    if (lowerRaw.includes("show current stock of") || lowerRaw.includes("status of rice") || lowerRaw.includes("stock of rice")) {
-      const prod = products.find(p => p.name.toLowerCase() === "rice");
-      if (prod) {
-        responseText = `**Rice**\n\nCurrent Stock: **${prod.quantity} kg**\nBuying Price: **₹${prod.cost}**\nSelling Price: **₹${prod.price}**\nStatus: **Healthy**`;
+    // A. Business Summary query
+    if (lowerRaw.includes("summary") || lowerRaw.includes("business status") || lowerRaw.includes("how is my business") || lowerRaw.includes("how is the business")) {
+      responseText = `📊 **Business Status Summary (As of 2026-07-07)**\n\n` +
+        `• **Today's Sales**: ₹${todaySalesSum.toLocaleString('en-IN')}\n` +
+        `• **Today's Expenses**: ₹${todayExpensesSum.toLocaleString('en-IN')}\n` +
+        `• **Today's Net Profit**: **₹${todayProfitSum.toLocaleString('en-IN')}**\n` +
+        `• **Total Products**: ${products.length} registered items\n` +
+        `• **Low Stock warnings**: **${lowStockCount}** items need attention.`;
+      isSuccess = true;
+    }
+    // B. Profit query
+    else if (lowerRaw.includes("profit") || lowerRaw.includes("gains") || lowerRaw.includes("net income")) {
+      responseText = `📈 **Today's Net Profit**: **₹${todayProfitSum.toLocaleString('en-IN')}**`;
+      isSuccess = true;
+    }
+    // C. Sales query (general, not matching specific transactions)
+    else if ((lowerRaw.includes("sales") || lowerRaw.includes("revenue") || lowerRaw.includes("gross") || lowerRaw.includes("earnings")) && !lowerRaw.match(/(?:sold|sell)\s+\d+/)) {
+      responseText = `💰 **Today's Gross Sales**: **₹${todaySalesSum.toLocaleString('en-IN')}**`;
+      isSuccess = true;
+    }
+    // D. Expenses query (general, not matching specific logging)
+    else if ((lowerRaw.includes("expense") || lowerRaw.includes("spent") || lowerRaw.includes("costs") || lowerRaw.includes("outflow")) && !lowerRaw.match(/(?:spent|paid|cost)\s+(?:₹|rs)?\d+/)) {
+      responseText = `💸 **Today's Overhead Expenses**: **₹${todayExpensesSum.toLocaleString('en-IN')}**`;
+      isSuccess = true;
+    }
+    // E. Low Stock alerts list query
+    else if (lowerRaw.includes("stock health") || lowerRaw.includes("low stock") || lowerRaw.includes("warning") || lowerRaw.includes("alert")) {
+      if (lowStockCount === 0) {
+        responseText = `✅ **Stock Health**: All products are above minimum required stock.`;
+      } else {
+        responseText = `⚠️ **Low Stock**: \n` + lowStockList.map(p => `• **${p.name}**: ${p.quantity} remaining (SKU: ${p.sku})`).join('\n');
+      }
+      isSuccess = true;
+    }
+    // F. Hello / Greeting
+    else if (lowerRaw.includes("hello") || lowerRaw.includes("hi ") || lowerRaw === "hi") {
+      responseText = `👔 **Welcome back, CEO**! I am your operational Co-pilot. How can I help you manage operations today?\n` +
+        `• Try typing or speaking: *"sold 3 milk packets"* or *"Show stock health warning alerts"*`;
+      isSuccess = true;
+    }
+    // 1. Dynamic Stock Query (e.g. "what is the rice stock", "show stock of milk", "how much milk")
+    else if (lowerRaw.includes("stock") || lowerRaw.includes("quantity") || lowerRaw.includes("how much") || lowerRaw.includes("how many") || lowerRaw.includes("inventory")) {
+      const scoredProds = products.map(p => {
+        const pName = p.name.toLowerCase();
+        let score = 0;
+        if (lowerRaw.includes(pName)) {
+          score += 100 + pName.length;
+        } else if (lowerRaw.includes(p.sku.toLowerCase())) {
+          score += 50;
+        } else {
+          const words = pName.split(' ');
+          const matchingWordsCount = words.filter(word => word.length > 2 && lowerRaw.includes(word)).length;
+          if (matchingWordsCount > 0) {
+            score += matchingWordsCount;
+          }
+        }
+        return { prod: p, score };
+      }).filter(item => item.score > 0);
+
+      scoredProds.sort((a, b) => b.score - a.score);
+      const matchedProd = scoredProds[0]?.prod;
+
+      if (matchedProd) {
+        responseText = `📦 **${matchedProd.name}** (SKU: \`${matchedProd.sku}\`)\n` +
+          `• **Current Stock**: **${matchedProd.quantity} ${matchedProd.unit || 'units'}**\n` +
+          `• **Price**: ₹${matchedProd.price.toLocaleString('en-IN')}\n` +
+          `• **Status**: ${matchedProd.quantity <= matchedProd.minStock ? '⚠️ Low Stock' : '✅ In Stock'}`;
         isSuccess = true;
       }
     }
 
-    // 2. Verbatim "add 1 kg Rice to today's sales" / "I sold 1 kg rice."
-    if (!isSuccess && (lowerRaw.includes("add 1 kg rice to today's sales") || lowerRaw.includes("i sold 1 kg rice"))) {
-      const prodIndex = products.findIndex(p => p.name.toLowerCase() === "rice");
-      if (prodIndex > -1) {
-        const prod = products[prodIndex];
-        if (prod.quantity >= 1) {
-          const finalQty = prod.quantity - 1;
-          setProducts(prev => {
-            const updated = [...prev];
-            updated[prodIndex] = {
-              ...prod,
-              quantity: finalQty,
-              status: finalQty === 0 ? "Out of Stock" : (finalQty <= prod.minStock ? "Low Stock" : "In Stock"),
-              updatedDate: new Date().toISOString().substring(0, 10)
-            };
-            return updated;
-          });
 
-          // Stock movement
-          setStockHistory(prev => [
-            { sku: prod.sku, name: prod.name, change: -1, type: "Sale", date: new Date().toISOString().substring(0,10), ref: `INV-${invoices.length + 1001}` },
-            ...prev
-          ]);
-
-          const newId = `INV-${invoices.length + 1001}`;
-          const subtotal = prod.price;
-          const gstAmt = Math.round(subtotal * 0.18);
-          const amount = subtotal + gstAmt;
-          const profit = prod.price - prod.cost;
-
-          setInvoices(prev => [{
-            id: newId,
-            customer: "Walk-in Retailer",
-            company: "AI Auto-generated",
-            date: "2026-07-07",
-            due: "2026-07-07",
-            item: "Rice",
-            qty: 1,
-            subtotal: subtotal,
-            gst: gstAmt,
-            discount: 0,
-            amount: amount,
-            profit: profit,
-            method: "UPI",
-            status: "Paid",
-            time: timeStr
-          }, ...prev]);
-
-          addNotification("Sale recorded successfully.", "success");
-          
-          if (lowerRaw.includes("add 1 kg rice")) {
-            responseText = `Done.\n1 kg Rice sold successfully.\nCurrent Stock: **${finalQty} kg**\nRevenue Added: **₹${prod.price}**\nProfit Added: **₹${profit}**`;
-          } else {
-            responseText = `Sale recorded successfully. Rice remaining:\n**${finalQty} kg**.`;
-          }
-          isSuccess = true;
-          triggerConfetti();
-        } else {
-          responseText = `⚠️ **Insufficient stock** for Rice. Stock is empty.`;
-        }
-      }
-    }
 
     // 3. Verbatim Sale match: "I sold 3 milk packets"
     const saleRegex = /(?:sold|sell|sale)\s+(\d+)\s+([\w\s\"\'\d\.\-]+)/i;
