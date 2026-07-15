@@ -72,6 +72,54 @@ const AiAssistant = () => {
     }, 3200);
   };
 
+  // Actual voice speech recognition
+  const startSpeechRecognition = () => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      console.warn("Web Speech API not supported. Falling back to simulation.");
+      triggerVoiceSimulation();
+      return;
+    }
+
+    try {
+      const recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.lang = 'en-IN'; // Optimized for English with Indian dialects
+
+      recognition.onstart = () => {
+        setShowVoice(true);
+        setVoiceText("Listening naturally... Speak now.");
+      };
+
+      recognition.onerror = (e) => {
+        console.error("Speech Recognition Error:", e.error);
+        if (e.error === 'not-allowed') {
+          setVoiceText("Microphone access denied. Running simulation...");
+        } else {
+          setVoiceText(`Speech error: ${e.error}. Running simulation...`);
+        }
+        setTimeout(() => {
+          triggerVoiceSimulation();
+        }, 2000);
+      };
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        setVoiceText(`Recognized speech: "${transcript}"`);
+        setTimeout(() => {
+          setShowVoice(false);
+          runAiCommand(transcript);
+        }, 1500);
+      };
+
+      recognition.start();
+    } catch (err) {
+      console.error("Speech initiation failed, triggering simulation:", err);
+      triggerVoiceSimulation();
+    }
+  };
+
   // Quick stats calculations
   const todaySales = invoices.filter(i => i.date === "2026-07-07" && i.status === "Paid").reduce((s, i) => s + i.amount, 0);
   const todayProfit = todaySales - expenses.filter(e => e.date === "2026-07-07").reduce((s, e) => s + e.amount, 0);
@@ -187,9 +235,9 @@ const AiAssistant = () => {
             />
             <button 
               type="button" 
-              onClick={triggerVoiceSimulation}
+              onClick={startSpeechRecognition}
               style={{ background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
-              title="Voice mode override"
+              title="Speak voice command"
             >
               <Mic size={18} />
             </button>
