@@ -380,49 +380,141 @@ Return ONLY raw JSON (no markdown):
     let responseText = "";
     let isSuccess = false;
 
-    // Check if the previous agent message was asking for prices (continuation of add_product flow)
-    const pendingAiMsg = chatHistory.slice().reverse().find(m => m.sender === 'ai' && !m.isLoading && (m.text.includes("buying price") || m.text.includes("selling price")));
-    const pendingNameMatch = pendingAiMsg?.text.match(/(?:add|adding|for|register)\s+\*?\*?([A-Za-z][A-Za-z\s\-]{1,25}?)\*?\*?\s*(?:to|in|to your|\?)/i);
-    const pendingProductName = pendingNameMatch ? pendingNameMatch[1].trim() : null;
+    // ---- Multi-turn Add Product Context Recovery ----
+    // Scan the last 14 messages (user + agent) to collect: product name, cost, price, qty
+    // This allows the user to supply each piece of info in a separate message.
+    const recentHistory = chatHistory.slice(-14);
 
-    // Detect add product intent broadly
-    const addMatch =
-      raw.match(/(?:add|create|register|new|insert|save)\s+(?:a\s+)?(?:new\s+)?(?:product|item)\s+(?:called\s+|named\s+)?([A-Za-z][\w\s\-]{1,25})/i) ||
-      raw.match(/(?:add|create|register)\s+([A-Za-z][\w\s\-]{1,25})\s+(?:as\s+(?:a\s+)?(?:new\s+)?)?(?:product|item)/i) ||
-      raw.match(/(?:add|create)\s+([A-Za-z][\w\s\-]{1,20})\s+product/i);
+    // Helper to extract a number after a keyword from a string
+    const extractNum = (str, ...patterns) => {
+      for (const p of patterns) {
+        const m = str.match(p);
+        if (m) return parseInt(m[1] || m[2]);
+      }
+      return null;
+    };
 
-    let detectedName = addMatch ? addMatch[1].replace(/\b(product|item|new|a|an|the)\b/gi, '').trim() : null;
-    const finalProductName = detectedName || pendingProductName;
-    const isAddIntent = !!finalProductName;
+    // Collect context values from ALL recent messages
+    let ctxName = null;
+    let ctxCost = null;
+    let ctxPrice = null;
+    let ctxQty = 0;
+    let agentAskedForProduct = false;
 
-    if (!isSuccess && isAddIntent && finalProductName) {
-      // Extract cost
-      const costMatch = lowerRaw.match(/(?:cost(?:ing)?|buying\s*(?:price)?|buy\s*(?:at|for|price)?|purchase\s*(?:price)?)\s*(?:is|:|-|=)?\s*(?:rs\.?|₹)?\s*(\d+)/i)
-        || lowerRaw.match(/(\d+)\s+(?:is\s+(?:the\s+)?)?(?:cost|buying|purchase)\s*(?:price)?/i);
-      // Extract selling price
-      const sellMatch = lowerRaw.match(/(?:selling?\s*(?:price)?|sell\s*(?:at|for|price)?|retail\s*(?:price)?|mrp)\s*(?:is|:|-|=)?\s*(?:rs\.?|₹)?\s*(\d+)/i)
-        || lowerRaw.match(/(\d+)\s+(?:is\s+(?:the\s+)?)?(?:selling?|retail|sell)\s*(?:price)?/i);
-      const qtyMatch = lowerRaw.match(/(?:quantity|qty|stock|initial\s*stock|count)\s*(?:is|:|-|=)?\s*(\d+)/i);
+    for (const msg of recentHistory) {
+      const t = msg.text.toLowerCase();
 
-      let cost = costMatch ? parseInt(costMatch[1]) : null;
-      let price = sellMatch ? parseInt(sellMatch[1]) : null;
-      let qty = qtyMatch ? parseInt(qtyMatch[1]) : 0;
-
-      // If no labeled numbers but pending context, take bare numbers as cost, price, qty
-      if ((cost == null || price == null) && pendingProductName) {
-        const nums = [...raw.matchAll(/\b(\d+)\b/g)].map(m => parseInt(m[1]));
-        if (nums.length >= 2) { cost = nums[0]; price = nums[1]; if (nums[2]) qty = nums[2]; }
-        else if (nums.length === 1) { cost = nums[0]; }
+      // If agent asked "what is the buying price" etc — this is an active product flow
+      if (msg.sender === 'ai' && (t.includes("buying price") || t.includes("selling price") || t.includes("to add") || t.includes("to your inventory"))) {
+        agentAskedForProduct = true;
+        // Try to extract product name from agent message
+        if (!ctxName) {
+          const nm = msg.text.match(/\*\*([A-Za-z][\w\s\-]{1,30}?)\*\*\s*(?:to|added|product|in inventory|\?|!)/i)
+            || msg.text.match(/add\s+\*?\*?([A-Za-z][\w\s\-]{1,25}?)\*?\*?\s*(?:to|product|in)/i)
+            || msg.text.match(/for\s+\*\*([A-Za-z][\w\s\-]{1,25}?)\*\*/i);
+          if (nm) ctxName = nm[1].replace(/\b(product|item|new|a|an|the)\b/gi, '').trim();
+        }
       }
 
-      if (cost == null || price == null) {
-        responseText = `Sure! To add **${finalProductName}** to inventory, please provide:\n- **Buying price** (cost)\n- **Selling price**\n- Initial stock quantity (optional)\n\nExample: *"cost 40 selling price 60 quantity 20"*`;
+      // If user mentioned a product name explicitly
+      if (msg.sender === 'user') {
+        if (!ctxName) {
+          const nm =
+            t.match(/(?:add|create|register|new)\s+(?:a\s+)?(?:new\s+)?(?:product|item)\s+(?:called\s+|named\s+)?([a-z][\w\s\-]{1,25})/i) ||
+            t.match(/(?:add|create|register)\s+([a-z][\w\s\-]{1,25})\s+(?:as\s+)?(?:a\s+)?(?:new\s+)?(?:product|item)/i) ||
+            t.match(/(?:add|create)\s+([a-z][\w\s\-]{1,20})\s+product/i);
+          if (nm) ctxName = nm[1].replace(/\b(product|item|new|a|an|the)\b/gi, '').trim();
+        }
+
+        // Extract cost from any user message
+        if (ctxCost == null) {
+          ctxCost = extractNum(t,
+            /(?:cost(?:ing)?|buying\s*(?:price)?|buy(?:ing)?\s*(?:at|for|price)?|purchase\s*(?:price)?)\s*(?:is|:|=|-|of)?\s*(?:rs\.?|₹)?\s*(\d+)/i,
+            /(\d+)\s+is\s+(?:the\s+)?(?:cost|buying|purchase)\s*(?:price)?/i,
+            /cost\s*[=:]\s*(\d+)/i
+          );
+        }
+
+        // Extract selling price from any user message
+        if (ctxPrice == null) {
+          ctxPrice = extractNum(t,
+            /(?:selling?\s*(?:price)?|sell(?:ing)?\s*(?:at|for|price)?|retail\s*(?:price)?|mrp|price)\s*(?:is|:|=|-|of)?\s*(?:rs\.?|₹)?\s*(\d+)/i,
+            /(\d+)\s+is\s+(?:the\s+)?(?:selling?|retail|sell|price)/i,
+            /price\s*[=:]\s*(\d+)/i
+          );
+        }
+
+        // Extract quantity from any user message
+        if (ctxQty === 0) {
+          const q = extractNum(t,
+            /(?:quantity|qty|stock|count|initial\s*stock)\s*(?:is|:|=|-)?\s*(\d+)/i,
+            /(\d+)\s+(?:in\s+)?(?:stock|qty|quantity|units?|kgs?)/i
+          );
+          if (q) ctxQty = q;
+        }
+      }
+    }
+
+    // Also scan current message for any values not yet found
+    if (ctxCost == null) ctxCost = extractNum(lowerRaw,
+      /(?:cost(?:ing)?|buying\s*(?:price)?|buy(?:ing)?\s*(?:at|for|price)?|purchase\s*(?:price)?)\s*(?:is|:|=|-|of)?\s*(?:rs\.?|₹)?\s*(\d+)/i,
+      /(\d+)\s+is\s+(?:the\s+)?(?:cost|buying|purchase)\s*(?:price)?/i,
+      /cost\s*[=:]\s*(\d+)/i
+    );
+    if (ctxPrice == null) ctxPrice = extractNum(lowerRaw,
+      /(?:selling?\s*(?:price)?|sell(?:ing)?\s*(?:at|for|price)?|retail\s*(?:price)?|mrp|price)\s*(?:is|:|=|-|of)?\s*(?:rs\.?|₹)?\s*(\d+)/i,
+      /(\d+)\s+is\s+(?:the\s+)?(?:selling?|retail|sell|price)/i,
+      /price\s*[=:]\s*(\d+)/i
+    );
+    if (ctxQty === 0) {
+      const q = extractNum(lowerRaw,
+        /(?:quantity|qty|stock|count|initial\s*stock)\s*(?:is|:|=|-)?\s*(\d+)/i,
+        /(\d+)\s+(?:in\s+)?(?:stock|qty|quantity|units?|kgs?)/i
+      );
+      if (q) ctxQty = q;
+    }
+
+    // Also detect name from current message if not found yet
+    if (!ctxName) {
+      const nm =
+        raw.match(/(?:add|create|register|new)\s+(?:a\s+)?(?:new\s+)?(?:product|item)\s+(?:called\s+|named\s+)?([A-Za-z][\w\s\-]{1,25})/i) ||
+        raw.match(/(?:add|create|register)\s+([A-Za-z][\w\s\-]{1,25})\s+(?:as\s+)?(?:a\s+)?(?:new\s+)?(?:product|item)/i) ||
+        raw.match(/(?:add|create)\s+([A-Za-z][\w\s\-]{1,20})\s+product/i);
+      if (nm) ctxName = nm[1].replace(/\b(product|item|new|a|an|the)\b/gi, '').trim();
+    }
+
+    // If in an active add_product flow and user sent bare numbers (e.g. "40 60" or "40" or "60 and 20")
+    if (agentAskedForProduct && ctxName) {
+      const nums = [...raw.matchAll(/\b(\d+)\b/g)].map(m => parseInt(m[1]));
+      if (ctxCost == null && ctxPrice == null && nums.length >= 2) {
+        ctxCost = nums[0]; ctxPrice = nums[1]; if (nums[2]) ctxQty = nums[2];
+      } else if (ctxCost == null && ctxPrice != null && nums.length >= 1) {
+        ctxCost = nums[0];
+      } else if (ctxCost != null && ctxPrice == null && nums.length >= 1) {
+        ctxPrice = nums[0];
+        if (nums[1] && ctxQty === 0) ctxQty = nums[1];
+      }
+    }
+
+    const isAddIntent = !!(agentAskedForProduct && ctxName) || !!(ctxName && (
+      lowerRaw.includes("add") || lowerRaw.includes("create") || lowerRaw.includes("register") || lowerRaw.includes("new product")
+    ));
+
+    if (!isSuccess && isAddIntent && ctxName) {
+      if (ctxCost == null && ctxPrice == null) {
+        responseText = `Sure! To add **${ctxName}** to your inventory, please tell me:\n- **Buying price** (what you pay to purchase it)\n- **Selling price** (what you charge the customer)\n- **Initial stock quantity** (optional)\n\nYou can reply in steps — e.g. *"buying price 40"* or give all at once: *"cost 40, sell 60, quantity 20"*`;
+        isSuccess = true;
+      } else if (ctxCost == null) {
+        responseText = `Got the selling price (₹${ctxPrice}) for **${ctxName}**. Now what is the **buying price (cost)**?`;
+        isSuccess = true;
+      } else if (ctxPrice == null) {
+        responseText = `Got the buying price (₹${ctxCost}) for **${ctxName}**. What is the **selling price**?`;
         isSuccess = true;
       } else {
-        upsertProduct(finalProductName, cost, price, qty);
-        addNotification(`✓ Product "${finalProductName}" saved.`, "success");
+        upsertProduct(ctxName, ctxCost, ctxPrice, ctxQty);
+        addNotification(`✓ Product "${ctxName}" saved.`, "success");
         triggerConfetti();
-        responseText = `✓ **${finalProductName}** added to your inventory!\n\n- **Buying Price**: ₹${cost}\n- **Selling Price**: ₹${price}\n- **Stock**: ${qty} kg\n\nGo to the **Products** tab to see it now.`;
+        responseText = `✓ **${ctxName}** added to your inventory!\n\n- **Buying Price**: ₹${ctxCost}\n- **Selling Price**: ₹${ctxPrice}\n- **Stock**: ${ctxQty} ${ctxQty === 0 ? 'kg (update stock when received)' : 'kg'}\n\nGo to the **Products** tab to see it now. 🎉`;
         isSuccess = true;
       }
     }
