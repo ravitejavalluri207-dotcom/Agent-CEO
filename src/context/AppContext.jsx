@@ -94,22 +94,74 @@ export const AppProvider = ({ children }) => {
       const { data: { session } } = await supabase.auth.getSession();
       const user = session?.user;
       if (!user) return;
+
       if (field === 'profile') {
         await supabase.from('profiles').upsert({ id: user.id, business_name: data.businessName, owner_name: data.ownerName, email: data.email, phone: data.phone, address: data.address, logo: data.logo });
       } else if (field === 'products') {
-        await supabase.from('products').delete().eq('user_id', user.id);
-        if (data.length > 0) {
-          await supabase.from('products').insert(data.map(p => ({ user_id: user.id, name: p.name, sku: p.sku, category: p.category, cost: p.cost, price: p.price, quantity: p.quantity, min_stock: p.minStock, supplier: p.supplier, barcode: p.barcode, description: p.description, status: p.status, image: p.image, unit: p.unit })));
+        const { data: dbItems } = await supabase.from('products').select('sku').eq('user_id', user.id);
+        const dbSkus = dbItems ? dbItems.map(x => x.sku) : [];
+        const currentSkus = data.map(p => p.sku);
+
+        // Delete items removed locally
+        const toDelete = dbSkus.filter(sku => !currentSkus.includes(sku));
+        if (toDelete.length > 0) {
+          await supabase.from('products').delete().eq('user_id', user.id).in('sku', toDelete);
+        }
+
+        // Separate insert vs update
+        const toInsert = data.filter(p => !dbSkus.includes(p.sku));
+        const toUpdate = data.filter(p => dbSkus.includes(p.sku));
+
+        if (toInsert.length > 0) {
+          await supabase.from('products').insert(toInsert.map(p => ({ user_id: user.id, name: p.name, sku: p.sku, category: p.category, cost: p.cost, price: p.price, quantity: p.quantity, min_stock: p.minStock, supplier: p.supplier, barcode: p.barcode, description: p.description, status: p.status, image: p.image, unit: p.unit })));
+        }
+
+        for (const p of toUpdate) {
+          await supabase.from('products').update({ name: p.name, category: p.category, cost: p.cost, price: p.price, quantity: p.quantity, min_stock: p.minStock, supplier: p.supplier, barcode: p.barcode, description: p.description, status: p.status, image: p.image, unit: p.unit }).eq('user_id', user.id).eq('sku', p.sku);
         }
       } else if (field === 'invoices') {
-        await supabase.from('invoices').delete().eq('user_id', user.id);
-        if (data.length > 0) {
-          await supabase.from('invoices').insert(data.map(inv => ({ id: inv.id, user_id: user.id, customer: inv.customer, company: inv.company, date: inv.date, due: inv.due, item: inv.item, qty: inv.qty, subtotal: inv.subtotal, gst: inv.gst, discount: inv.discount, amount: inv.amount, profit: inv.profit, method: inv.method, status: inv.status, time: inv.time, notes: inv.notes })));
+        const { data: dbItems } = await supabase.from('invoices').select('id').eq('user_id', user.id);
+        const dbIds = dbItems ? dbItems.map(x => x.id) : [];
+        const currentIds = data.map(inv => inv.id);
+
+        // Delete items removed locally
+        const toDelete = dbIds.filter(id => !currentIds.includes(id));
+        if (toDelete.length > 0) {
+          await supabase.from('invoices').delete().eq('user_id', user.id).in('id', toDelete);
+        }
+
+        // Separate insert vs update
+        const toInsert = data.filter(inv => !dbIds.includes(inv.id));
+        const toUpdate = data.filter(inv => dbIds.includes(inv.id));
+
+        if (toInsert.length > 0) {
+          await supabase.from('invoices').insert(toInsert.map(inv => ({ id: inv.id, user_id: user.id, customer: inv.customer, company: inv.company, date: inv.date, due: inv.due, item: inv.item, qty: inv.qty, subtotal: inv.subtotal, gst: inv.gst, discount: inv.discount, amount: inv.amount, profit: inv.profit, method: inv.method, status: inv.status, time: inv.time, notes: inv.notes })));
+        }
+
+        for (const inv of toUpdate) {
+          await supabase.from('invoices').update({ customer: inv.customer, company: inv.company, date: inv.date, due: inv.due, item: inv.item, qty: inv.qty, subtotal: inv.subtotal, gst: inv.gst, discount: inv.discount, amount: inv.amount, profit: inv.profit, method: inv.method, status: inv.status, time: inv.time, notes: inv.notes }).eq('user_id', user.id).eq('id', inv.id);
         }
       } else if (field === 'expenses') {
-        await supabase.from('expenses').delete().eq('user_id', user.id);
-        if (data.length > 0) {
-          await supabase.from('expenses').insert(data.map(exp => ({ user_id: user.id, payee: exp.payee, category: exp.category, amount: exp.amount, date: exp.date, ref: exp.ref, status: exp.status, method: exp.method })));
+        const { data: dbItems } = await supabase.from('expenses').select('ref').eq('user_id', user.id);
+        const dbRefs = dbItems ? dbItems.map(x => x.ref) : [];
+        const currentRefs = data.map(exp => exp.ref);
+
+        // Delete items removed locally
+        const toDelete = dbRefs.filter(ref => !currentRefs.includes(ref));
+        if (toDelete.length > 0) {
+          await supabase.from('expenses').delete().eq('user_id', user.id).in('ref', toDelete);
+        }
+
+        // Separate insert vs update
+        const toInsert = data.filter(exp => !dbRefs.includes(exp.ref));
+        const toUpdate = data.filter(exp => dbRefs.includes(exp.ref));
+
+        if (toInsert.length > 0) {
+          await supabase.from('expenses').insert(toInsert.map(exp => ({ user_id: user.id, payee: exp.payee, category: exp.category, amount: exp.amount, date: exp.date, ref: exp.ref, status: exp.status, method: exp.method })));
+        }
+
+        for (const exp of toUpdate) {
+          await supabase.from('expenses').update({ payee: exp.payee, category: exp.category, amount: exp.amount, date: exp.date, status: exp.status, method: exp.method }).eq('user_id', user.id).eq('ref', exp.ref);
         }
       }
     } catch (e) { console.warn(`Supabase sync skipped for ${field}:`, e.message); }
