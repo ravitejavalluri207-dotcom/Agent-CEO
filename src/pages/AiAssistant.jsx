@@ -1,4 +1,5 @@
 import React, { useContext, useState, useRef, useEffect } from 'react';
+import confetti from 'canvas-confetti';
 import { AppContext } from '../context/AppContext';
 import { 
   Bot, 
@@ -24,13 +25,81 @@ const AiAssistant = () => {
     invoices, 
     expenses, 
     setChatHistory,
-    profile 
+    profile,
+    upsertProduct
   } = useContext(AppContext);
 
   const [input, setInput] = useState("");
   const [showVoice, setShowVoice] = useState(false);
   const [voiceText, setVoiceText] = useState("Listening naturally...");
   const messagesEndRef = useRef(null);
+  const fileInputRef = useRef(null);
+
+  const handleFileUpload = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const text = event.target.result;
+        let count = 0;
+
+        if (file.name.endsWith('.json')) {
+          const parsed = JSON.parse(text);
+          const items = Array.isArray(parsed) ? parsed : [parsed];
+          items.forEach(item => {
+            const name = item.name || item.productName;
+            const cost = Number(item.cost || 0);
+            const price = Number(item.price || item.sellingPrice || 0);
+            const qty = Number(item.quantity || item.qty || 0);
+            if (name) {
+              upsertProduct(name, cost, price, qty);
+              count++;
+            }
+          });
+        } else if (file.name.endsWith('.csv')) {
+          const lines = text.split(/\r?\n/).filter(line => line.trim() !== "");
+          if (lines.length > 1) {
+            const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+            const nameIdx = headers.findIndex(h => h.includes('name') || h.includes('product'));
+            const costIdx = headers.findIndex(h => h.includes('cost') || h.includes('buying'));
+            const priceIdx = headers.findIndex(h => h.includes('price') || h.includes('selling'));
+            const qtyIdx = headers.findIndex(h => h.includes('quantity') || h.includes('qty'));
+
+            for (let i = 1; i < lines.length; i++) {
+              const cols = lines[i].split(',').map(c => c.trim().replace(/^["']|["']$/g, ''));
+              const name = nameIdx !== -1 ? cols[nameIdx] : '';
+              const cost = costIdx !== -1 ? Number(cols[costIdx] || 0) : 0;
+              const price = priceIdx !== -1 ? Number(cols[priceIdx] || 0) : 0;
+              const qty = qtyIdx !== -1 ? Number(cols[qtyIdx] || 0) : 0;
+              if (name) {
+                upsertProduct(name, cost, price, qty);
+                count++;
+              }
+            }
+          }
+        }
+
+        if (count > 0) {
+          const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          setChatHistory(prev => [
+            ...prev,
+            { sender: 'user', text: `Uploaded file: ${file.name}`, time: timeStr },
+            { sender: 'ai', text: `✓ Successfully parsed and imported **${count} products** into your inventory catalog from \`${file.name}\`.`, time: timeStr }
+          ]);
+          confetti({ particleCount: 80, spread: 60, origin: { y: 0.8 } });
+        } else {
+          alert("Could not extract any products from this file. Please make sure the JSON or CSV template is correct.");
+        }
+      } catch (err) {
+        console.error("File upload failed:", err);
+        alert("Failed to parse file: " + err.message);
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
 
   // Auto-scroll chat
   useEffect(() => {
@@ -223,9 +292,21 @@ const AiAssistant = () => {
         {/* Input Message Form */}
         <div style={{ padding: '20px 24px', borderTop: '1px solid var(--border)', background: 'var(--card-bg)' }}>
           <form onSubmit={handleSubmit} style={{ display: 'flex', gap: '10px', alignItems: 'center', background: 'var(--background)', borderRadius: '12px', border: '1px solid var(--border)', padding: '6px 12px' }}>
-            <button type="button" style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer' }} title="Attach file">
+            <button 
+              type="button" 
+              onClick={() => fileInputRef.current?.click()}
+              style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer' }} 
+              title="Attach file"
+            >
               <Paperclip size={18} />
             </button>
+            <input 
+              type="file" 
+              ref={fileInputRef} 
+              onChange={handleFileUpload} 
+              accept=".csv, .json" 
+              style={{ display: 'none' }} 
+            />
             <input 
               type="text" 
               value={input}

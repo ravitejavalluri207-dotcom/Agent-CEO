@@ -819,6 +819,7 @@ Return ONLY raw JSON (no markdown):
       activeCampaigns, setActiveCampaigns,
       stockHistory, setStockHistory,
       runAiCommand,
+      upsertProduct,
       recordQuickSale,
       addNotification,
       formatDate
