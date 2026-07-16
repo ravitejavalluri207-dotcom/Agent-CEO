@@ -483,6 +483,7 @@ Rules:
 - add_product: user wants to add/create/register a new product
   * If you have product name AND both cost(buying price) AND price(selling price) from current message OR conversation history → action="add_product", productName=<name>, cost=<number>, price=<number>, quantity=<number or 0>
   * If any of cost or price is MISSING → action="general", response="Please tell me the buying price (cost) and selling price for <product name>. Example: cost is 40, selling price is 60"
+- delete_product: user wants to delete/remove/discard a product → action="delete_product", productName=<name>
 - update_category: user wants to change/update category of an item → action="update_category", productName=<name>, category=<new category name>
 - query: user asks about specific product stock → action="query", sku=<SKU>
 - general: all other questions/chat
@@ -554,6 +555,21 @@ Return ONLY raw JSON (no markdown):
           triggerConfetti();
           updateAiResponse(parsed.response || `✓ **${name}** added to your inventory!\n- Buying Price: ₹${cost}\n- Selling Price: ₹${price}\n- Stock: ${qty} kg\n\nGo to **Products** tab to see it.`);
           return;
+        }
+
+        if (parsed.action === 'delete_product' && parsed.productName) {
+          const name = String(parsed.productName).trim();
+          const idx = products.findIndex(p => p.name.toLowerCase() === name.toLowerCase() || p.sku.toLowerCase() === name.toLowerCase());
+          if (idx > -1) {
+            const prod = products[idx];
+            await deleteProduct(prod.sku);
+            addNotification(`✓ Product "${prod.name}" removed from inventory.`, "info");
+            updateAiResponse(parsed.response || `✓ **${prod.name}** was successfully removed from your products list.`);
+            return;
+          } else {
+            updateAiResponse(parsed.response || `⚠️ Could not find a product named "${name}" in your inventory to remove.`);
+            return;
+          }
         }
 
         if (parsed.action === 'update_category' && parsed.productName && parsed.category) {
@@ -726,6 +742,29 @@ Return ONLY raw JSON (no markdown):
       } else if (ctxCost != null && ctxPrice == null && nums.length >= 1) {
         ctxPrice = nums[0];
         if (nums[1] && ctxQty === 0) ctxQty = nums[1];
+      }
+    }
+
+    // Delete Product Handler
+    // Matches patterns like: "delete product pencil", "remove wheat from products", "delete whole milk"
+    const deleteMatch = raw.match(/(?:delete|remove|discard|destroy)\s+(?:product|item)?\s*([A-Za-z][\w\s\-]{1,25})(?:\s+from\s+(?:products|inventory))?/i);
+
+    if (!isSuccess && deleteMatch) {
+      const prodName = deleteMatch[1].replace(/\b(product|item|new|a|an|the)\b/gi, '').trim();
+      const idx = products.findIndex(p => p.name.toLowerCase() === prodName.toLowerCase() || p.name.toLowerCase().includes(prodName.toLowerCase()) || p.sku.toLowerCase() === prodName.toLowerCase());
+      if (idx > -1) {
+        const prod = products[idx];
+        (async () => {
+          try {
+            await deleteProduct(prod.sku);
+          } catch(e) { console.error(e); }
+        })();
+        addNotification(`✓ Product "${prod.name}" removed from inventory.`, "info");
+        responseText = `✓ **Product Removed**. Successfully removed **${prod.name}** from your list of products.`;
+        isSuccess = true;
+      } else {
+        responseText = `⚠️ I couldn't find a product named **"${prodName}"** in your inventory to remove.`;
+        isSuccess = true;
       }
     }
 
