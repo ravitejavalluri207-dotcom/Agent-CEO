@@ -541,8 +541,47 @@ Return ONLY raw JSON (no markdown):
       }
     }
 
+    // General / Conversational Questions fallback
     if (!isSuccess) {
-      responseText = `🤖 I couldn't parse that. Try:\n- *"Add new product Wheat"*\n- *"I sold 3 rice bags"*\n- *"How much rice stock?"*\n- *"I spent ₹200 on transport"*`;
+      // Help / capabilities
+      if (lowerRaw.includes("help") || lowerRaw.includes("what can you do") || lowerRaw.includes("how can you help") || lowerRaw.includes("capabilities") || lowerRaw.includes("features")) {
+        responseText = `👔 **I'm your Agent CEO Co-pilot!** Here's what I can do:\n\n**📦 Inventory**\n- *"Add new product Wheat"* — Create new product\n- *"How much rice stock?"* — Check stock levels\n\n**🛒 Sales**\n- *"I sold 5 milk packets"* — Record a sale\n\n**📥 Restocking**\n- *"I purchased 20 rice bags"* — Log a purchase\n\n**💸 Expenses**\n- *"I spent ₹500 on electricity"* — Log an expense\n\n**📊 Reports**\n- *"Show today's profit"* — Financial summary\n- *"Show low stock warnings"* — Stock alerts`;
+        isSuccess = true;
+      }
+      // What products do we have
+      else if (lowerRaw.includes("list") || lowerRaw.includes("show all products") || lowerRaw.includes("all products") || lowerRaw.includes("what products") || lowerRaw.includes("my products")) {
+        responseText = `📋 **Your Product Catalog** (${products.length} items):\n\n` + products.map((p, i) => `${i + 1}. **${p.name}** — Stock: ${p.quantity} ${p.unit || 'units'} | Price: ₹${p.price}`).join('\n');
+        isSuccess = true;
+      }
+      // What is Agent CEO
+      else if (lowerRaw.includes("what is agent ceo") || lowerRaw.includes("what are you") || lowerRaw.includes("who are you") || lowerRaw.includes("tell me about yourself")) {
+        responseText = `🤖 **I'm Agent CEO** — your AI-powered business operations assistant.\n\nI help you manage your entire business from one place:\n- 📦 Track inventory & stock levels\n- 🛒 Record sales instantly\n- 💰 Monitor profits & expenses\n- 📊 View financial reports\n- 🤖 Answer business questions\n\nJust tell me what you need in plain English!`;
+        isSuccess = true;
+      }
+      // Time / date
+      else if (lowerRaw.includes("what time") || lowerRaw.includes("what date") || lowerRaw.includes("today's date") || lowerRaw === "time" || lowerRaw === "date") {
+        const now = new Date();
+        responseText = `🕐 **Current Time**: ${now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}\n📅 **Today's Date**: ${now.toLocaleDateString('en-IN', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })}`;
+        isSuccess = true;
+      }
+      // Thank you
+      else if (lowerRaw.includes("thank") || lowerRaw.includes("thanks") || lowerRaw.includes("great") || lowerRaw.includes("awesome") || lowerRaw.includes("perfect")) {
+        responseText = `😊 You're welcome! Let me know if there's anything else I can help you with.`;
+        isSuccess = true;
+      }
+      // Recommendation / advice
+      else if (lowerRaw.includes("recommend") || lowerRaw.includes("suggest") || lowerRaw.includes("advice") || lowerRaw.includes("what should i")) {
+        const lowItems = lowStockList.length;
+        responseText = `💡 **Business Recommendations:**\n\n` +
+          (lowItems > 0 ? `- ⚠️ **Restock needed**: ${lowStockList.map(p => p.name).join(', ')} are running low.\n` : `- ✅ All stock levels look good.\n`) +
+          `- 📊 Today's net profit: **₹${todayProfitSum.toLocaleString('en-IN')}**\n` +
+          `- 🗂️ You have **${products.length} products** registered.\n\nKeep monitoring your stock and logging sales daily for accurate reports!`;
+        isSuccess = true;
+      }
+    }
+
+    if (!isSuccess) {
+      responseText = `🤖 I'm not sure how to help with that. Try:\n- *"How can you help me?"* — See all capabilities\n- *"Add new product Wheat"* — Add inventory\n- *"I sold 3 rice bags"* — Record a sale\n- *"Show today's profit"* — Financial report`;
     }
 
     updateAiResponse(responseText);
