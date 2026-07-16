@@ -22,7 +22,7 @@ import SettingsTab from './tabs/SettingsTab';
 import { 
   Sparkles, Menu, X, 
   LayoutDashboard, Bot, Package, Receipt, CreditCard, 
-  BarChart2, Sun, Moon 
+  BarChart2, Sun, Moon, Calendar as CalendarIcon
 } from 'lucide-react';
 
 // Mobile top nav bar component
@@ -60,7 +60,7 @@ const MobileBottomNav = ({ activeTab, setActiveTab }) => {
     { id: 'ai-assistant',  label: 'AI',        icon: Bot },
     { id: 'inventory',     label: 'Products',  icon: Package },
     { id: 'sales',         label: 'Sales',     icon: Receipt },
-    { id: 'finance',       label: 'Finance',   icon: CreditCard },
+    { id: 'calendar',      label: 'Calendar',  icon: CalendarIcon },
   ];
 
   return (

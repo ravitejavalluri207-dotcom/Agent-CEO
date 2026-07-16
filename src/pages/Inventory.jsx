@@ -58,15 +58,20 @@ const Inventory = () => {
 
   // --- Filter Logic ---
   const filteredProducts = products.filter(p => {
-    const matchesSearch = p.name.toLowerCase().includes(search.toLowerCase()) || 
-                          p.sku.toLowerCase().includes(search.toLowerCase()) ||
-                          (p.barcode && p.barcode.includes(search));
+    const pName = p.name || "";
+    const pSku = p.sku || "";
+    const pBarcode = p.barcode || "";
+    const matchesSearch = pName.toLowerCase().includes(search.toLowerCase()) || 
+                          pSku.toLowerCase().includes(search.toLowerCase()) ||
+                          pBarcode.includes(search);
     const matchesCategory = categoryFilter === "all" || p.category === categoryFilter;
     
     let matchesStatus = true;
-    if (statusFilter === "low") matchesStatus = p.quantity > 0 && p.quantity <= p.minStock;
-    else if (statusFilter === "out") matchesStatus = p.quantity === 0;
-    else if (statusFilter === "instock") matchesStatus = p.quantity > p.minStock;
+    const qty = Number(p.quantity) || 0;
+    const minStock = Number(p.minStock) || 0;
+    if (statusFilter === "low") matchesStatus = qty > 0 && qty <= minStock;
+    else if (statusFilter === "out") matchesStatus = qty === 0;
+    else if (statusFilter === "instock") matchesStatus = qty > minStock;
 
     return matchesSearch && matchesCategory && matchesStatus;
   });
@@ -161,20 +166,15 @@ const Inventory = () => {
         </div>
       </div>
 
-      {/* 6 Top Analytics Cards */}
-      <div className="kpi-grid-6-fin mb-6">
-        <div className="card card-kpi">
-          <div className="kpi-header"><span className="kpi-title">Total Products</span><div className="kpi-icon-wrap bg-primary-soft"><Package size={14} className="text-primary" /></div></div>
-          <div className="kpi-value">{totalProductsCount}</div>
-          <div className="kpi-footer text-success"><span>Active Skus</span></div>
-        </div>
+      {/* Top Analytics Cards */}
+      <div className="kpi-grid-4 mb-6" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '20px' }}>
         <div className="card card-kpi">
           <div className="kpi-header"><span className="kpi-title">Inventory Value</span><div className="kpi-icon-wrap bg-emerald-soft"><TrendingUpIcon size={14} className="text-emerald" /></div></div>
           <div className="kpi-value text-emerald">₹{totalVal.toLocaleString('en-IN')}</div>
           <div className="kpi-footer text-success"><span>Asset valuation</span></div>
         </div>
         <div className="card card-kpi">
-          <div className="kpi-header"><span className="kpi-title">Low Stock alert</span><div className="kpi-icon-wrap bg-orange-soft"><AlertTriangle size={14} className="text-orange" /></div></div>
+          <div className="kpi-header"><span className="kpi-title">Low Stock Alert</span><div className="kpi-icon-wrap bg-orange-soft"><AlertTriangle size={14} className="text-orange" /></div></div>
           <div className="kpi-value text-orange">{lowStockCount} Items</div>
           <div className="kpi-footer text-danger"><span>Requires order</span></div>
         </div>
@@ -184,12 +184,7 @@ const Inventory = () => {
           <div className="kpi-footer text-danger"><span>Critical Alert</span></div>
         </div>
         <div className="card card-kpi">
-          <div className="kpi-header"><span className="kpi-title">Categories</span><div className="kpi-icon-wrap bg-primary-soft"><Filter size={14} className="text-primary" /></div></div>
-          <div className="kpi-value">18</div>
-          <div className="kpi-footer text-muted"><span>Diverse classes</span></div>
-        </div>
-        <div className="card card-kpi">
-          <div className="kpi-header"><span className="kpi-title">Suppliers</span><div className="kpi-icon-wrap bg-emerald-soft"><Info size={14} className="text-emerald" /></div></div>
+          <div className="kpi-header"><span className="kpi-title">Suppliers</span><div className="kpi-icon-wrap bg-primary-soft"><Info size={14} className="text-primary" /></div></div>
           <div className="kpi-value">42</div>
           <div className="kpi-footer text-muted"><span>Active partners</span></div>
         </div>
@@ -228,9 +223,10 @@ const Inventory = () => {
             <option value="out">Out of Stock</option>
           </select>
         </div>
-      </div>      <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 0.6fr', gap: '20px', alignItems: 'start' }}>
-        {/* Main Table card */}
-        <div className="card" style={{ padding: 0, overflow: 'hidden', margin: 0 }}>
+      </div>
+
+      {/* Main Table card */}
+      <div className="card" style={{ padding: 0, overflow: 'hidden', margin: '0 0 24px 0' }}>
           <div className="table-responsive">
             <table className="data-table">
               <thead>
@@ -326,34 +322,6 @@ const Inventory = () => {
             </table>
           </div>
         </div>
-
-        {/* Inventory Movement History timeline card */}
-        <div className="card" style={{ margin: 0 }}>
-          <div className="card-header-flex" style={{ marginBottom: '14px' }}>
-            <div><h3 className="card-title font-poppins">Stock Movements</h3><p className="card-subtitle">Real-time ledger audit log</p></div>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '520px', overflowY: 'auto' }}>
-            {stockHistory.length === 0 ? (
-              <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', textAlign: 'center', padding: '20px 0' }}>No movements logged.</p>
-            ) : (
-              stockHistory.map((hist, idx) => (
-                <div key={idx} style={{ padding: '10px 14px', border: '1px solid var(--border)', borderRadius: '10px', background: 'var(--background)', fontSize: '0.78rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                    <strong style={{ fontSize: '0.8rem' }}>{hist.name}</strong>
-                    <span className={`badge ${hist.type === 'Restock' ? 'badge-success' : 'badge-neutral'}`} style={{ fontSize: '0.65rem' }}>
-                      {hist.type}
-                    </span>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-secondary)' }}>
-                    <span>Quantity change: <strong style={{ color: hist.change > 0 ? 'var(--emerald)' : '#ef4444' }}>{hist.change > 0 ? `+${hist.change}` : hist.change}</strong></span>
-                    <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{formatDate(hist.date)} ({hist.ref})</span>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      </div>
 
       {/* Add / Edit modal popup */}
       {showAddModal && (

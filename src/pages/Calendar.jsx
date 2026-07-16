@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 
 const Calendar = () => {
-  const { invoices, expenses, formatDate } = useContext(AppContext);
+  const { invoices, expenses, products, formatDate } = useContext(AppContext);
   const [selectedDay, setSelectedDay] = useState(7); // Defaults to July 7th
 
   // Render a clean monthly calendar grid for July 2026
@@ -60,6 +60,9 @@ const Calendar = () => {
     return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(val);
   };
 
+  const lowStockProducts = (products || []).filter(p => p.quantity <= p.minStock);
+  const pendingInvoices = (invoices || []).filter(i => i.status !== "Paid");
+
   return (
     <div className="crm-page">
       
@@ -72,7 +75,7 @@ const Calendar = () => {
       </div>
 
       {/* Grid: Calendar Left, Stats Right */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 0.8fr', gap: '24px', alignItems: 'start', marginBottom: '24px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '24px', alignItems: 'start', marginBottom: '24px' }}>
         
         {/* Month grid card */}
         <div className="card" style={{ padding: '20px' }}>
@@ -169,6 +172,28 @@ const Calendar = () => {
               </div>
             </div>
           )}
+
+          {/* Reminders & Live Schedule Alerts */}
+          <div style={{ borderTop: '1px solid var(--border)', paddingTop: '14px' }}>
+            <span style={{ fontSize: '0.68rem', textTransform: 'uppercase', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '6px' }}>Reminders & Schedule</span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {lowStockProducts.slice(0, 2).map(p => (
+                <div key={p.sku} style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '0.75rem', color: 'var(--orange)' }}>
+                  <span style={{ display: 'inline-block', width: '6px', height: '6px', borderRadius: '50%', background: 'var(--orange)' }}></span>
+                  <span>Restock: <strong>{p.name}</strong> is low ({p.quantity} units)</span>
+                </div>
+              ))}
+              {pendingInvoices.slice(0, 2).map(inv => (
+                <div key={inv.id} style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                  <span style={{ display: 'inline-block', width: '6px', height: '6px', borderRadius: '50%', background: 'var(--primary)' }}></span>
+                  <span>Invoice: <strong>{inv.id}</strong> ({inv.customer}) due {inv.due}</span>
+                </div>
+              ))}
+              {lowStockProducts.length === 0 && pendingInvoices.length === 0 && (
+                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>✓ No urgent operational reminders today.</span>
+              )}
+            </div>
+          </div>
 
           <div style={{ borderTop: '1px solid var(--border)', paddingTop: '14px' }}>
             <span style={{ fontSize: '0.68rem', textTransform: 'uppercase', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '6px' }}>AI Summary Report</span>

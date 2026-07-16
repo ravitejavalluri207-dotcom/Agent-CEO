@@ -32,10 +32,8 @@ const Sidebar = ({ isOpen = false, onClose = () => {} }) => {
     { id: "ai-assistant", label: "AI Assistant", icon: Bot, badge: "LIVE" },
     { id: "inventory", label: "Products", icon: Package },
     { id: "sales", label: "Sales", icon: Receipt },
-    { id: "finance", label: "Finance", icon: CreditCard },
     { id: "calendar", label: "Calendar", icon: CalendarIcon },
     { id: "reports", label: "Reports", icon: BarChart2 },
-    { id: "marketing", label: "Marketing", icon: Megaphone },
     { id: "settings", label: "Settings", icon: Settings },
   ];
 
@@ -50,7 +48,7 @@ const Sidebar = ({ isOpen = false, onClose = () => {} }) => {
       >
         <X size={18} />
       </button>
-
+      
       {/* Brand Logo Header */}
       <div className="sidebar-brand">
         <div className="logo">
@@ -71,8 +69,7 @@ const Sidebar = ({ isOpen = false, onClose = () => {} }) => {
         {!collapsed && <div className="menu-label">Operations</div>}
         {menuItems.map(item => {
           const Icon = item.icon;
-          const isActive = activeTab === item.id || 
-            (item.id === "overview" && ["reports", "marketing", "settings"].includes(activeTab)); // Sub-tabs fallbacks
+          const isActive = activeTab === item.id;
           
           return (
             <button

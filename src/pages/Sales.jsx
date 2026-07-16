@@ -69,6 +69,15 @@ const Sales = () => {
   const todayInvoices = todayOrders;
   const pendingPayments = invoices.filter(i => i.status !== "Paid").reduce((acc, i) => acc + i.amount, 0);
 
+  const yesterdayRevenue = getDayTotal(yesterdayDateStr);
+  const yesterdayProfit = getDayProfit(yesterdayDateStr);
+  const yesterdayExpenses = yesterdayRevenue - yesterdayProfit;
+  const yesterdayProfitMargin = yesterdayRevenue > 0 ? Math.round((yesterdayProfit / yesterdayRevenue) * 100) : 0;
+
+  const totalPaidInvoices = invoices.filter(i => i.status === "Paid");
+  const upiCount = totalPaidInvoices.filter(i => i.method === "UPI").length;
+  const digitalRatio = totalPaidInvoices.length > 0 ? Math.round((upiCount / totalPaidInvoices.length) * 100) : 0;
+
   const handleExportCSV = () => {
     addNotification("Formatting sales CSV statement...", "info");
     const headers = ["Invoice ID", "Customer", "Item", "Quantity", "Subtotal", "GST", "Discount", "Total Amount", "Profit", "Method", "Status", "Date", "Time"];
@@ -170,9 +179,12 @@ const Sales = () => {
   const getFilteredInvoices = () => {
     return invoices.filter(i => {
       // 1. Search Query
-      const matchesSearch = i.customer.toLowerCase().includes(search.toLowerCase()) ||
-        i.id.toLowerCase().includes(search.toLowerCase()) ||
-        i.item.toLowerCase().includes(search.toLowerCase());
+      const customerName = i.customer || "";
+      const invoiceId = i.id || "";
+      const itemName = i.item || "";
+      const matchesSearch = customerName.toLowerCase().includes(search.toLowerCase()) ||
+        invoiceId.toLowerCase().includes(search.toLowerCase()) ||
+        itemName.toLowerCase().includes(search.toLowerCase());
 
       // 2. Date Range History Tabs
       let matchesRange = true;
@@ -246,39 +258,34 @@ const Sales = () => {
       </div>
 
       {/* Grid: Sales KPIs + Prominent Daily Profit Card */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr', gap: '20px', marginBottom: '24px', alignItems: 'stretch' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px', marginBottom: '24px', alignItems: 'stretch' }}>
 
-        {/* Left Grid: 6 SaaS Dashboard KPIs */}
-        <div className="kpi-grid-6-fin" style={{ gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', height: '100%' }}>
+        {/* Left Grid: 5 SaaS Dashboard KPIs */}
+        <div className="kpi-grid-5" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '12px', height: '100%' }}>
           <div className="card card-kpi" style={{ padding: '14px' }}>
             <div className="kpi-header"><span className="kpi-title">Today's Revenue</span><div className="kpi-icon-wrap bg-primary-soft"><TrendingUp size={14} className="text-primary" /></div></div>
-            <div className="kpi-value text-emerald" style={{ fontSize: '1.3rem' }}>{formatCurrency(todayRevenue || 28858)}</div>
+            <div className="kpi-value text-emerald" style={{ fontSize: '1.3rem' }}>{formatCurrency(todayRevenue)}</div>
             <div className="kpi-footer text-success"><ArrowUpRight size={10} /><span>+12% vs last Q</span></div>
           </div>
           <div className="card card-kpi" style={{ padding: '14px' }}>
             <div className="kpi-header"><span className="kpi-title">Today's Profit</span><div className="kpi-icon-wrap bg-emerald-soft"><DollarSign size={14} className="text-emerald" /></div></div>
-            <div className="kpi-value" style={{ fontSize: '1.3rem' }}>{formatCurrency(todayProfit || 6680)}</div>
+            <div className="kpi-value" style={{ fontSize: '1.3rem' }}>{formatCurrency(todayProfit)}</div>
             <div className="kpi-footer text-success"><ArrowUpRight size={10} /><span>+15% vs last Q</span></div>
           </div>
           <div className="card card-kpi" style={{ padding: '14px' }}>
             <div className="kpi-header"><span className="kpi-title">Today's Expenses</span><div className="kpi-icon-wrap bg-red-soft"><TrendingDown size={14} className="text-danger" /></div></div>
-            <div className="kpi-value text-orange" style={{ fontSize: '1.3rem' }}>{formatCurrency(todayExpenses || 22178)}</div>
+            <div className="kpi-value text-orange" style={{ fontSize: '1.3rem' }}>{formatCurrency(todayExpenses)}</div>
             <div className="kpi-footer text-danger"><span>Restock costs</span></div>
           </div>
           <div className="card card-kpi" style={{ padding: '14px' }}>
             <div className="kpi-header"><span className="kpi-title">Orders</span><div className="kpi-icon-wrap bg-primary-soft"><ShoppingBag size={14} className="text-primary" /></div></div>
-            <div className="kpi-value" style={{ fontSize: '1.3rem' }}>{todayOrders || 3} Orders</div>
+            <div className="kpi-value" style={{ fontSize: '1.3rem' }}>{todayOrders} Orders</div>
             <div className="kpi-footer text-muted"><span>Processed sales</span></div>
           </div>
           <div className="card card-kpi" style={{ padding: '14px' }}>
             <div className="kpi-header"><span className="kpi-title">Invoices</span><div className="kpi-icon-wrap bg-emerald-soft"><FileText size={14} className="text-emerald" /></div></div>
-            <div className="kpi-value" style={{ fontSize: '1.3rem' }}>{todayInvoices || 3} Compiled</div>
+            <div className="kpi-value" style={{ fontSize: '1.3rem' }}>{todayInvoices} Compiled</div>
             <div className="kpi-footer text-muted"><span>PDF downloads ready</span></div>
-          </div>
-          <div className="card card-kpi" style={{ padding: '14px' }}>
-            <div className="kpi-header"><span className="kpi-title">Pending Payments</span><div className="kpi-icon-wrap bg-orange-soft"><Clock size={14} className="text-orange" /></div></div>
-            <div className="kpi-value text-danger" style={{ fontSize: '1.3rem' }}>{formatCurrency(pendingPayments)}</div>
-            <div className="kpi-footer text-danger"><span>Awaiting settlement</span></div>
           </div>
         </div>
 
@@ -296,22 +303,22 @@ const Sales = () => {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '0.88rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--border)' }}>
                 <span style={{ color: 'var(--text-secondary)' }}>Revenue:</span>
-                <strong>₹2,450</strong>
+                <strong>{formatCurrency(yesterdayRevenue)}</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--border)' }}>
                 <span style={{ color: 'var(--text-secondary)' }}>Expenses:</span>
-                <strong style={{ color: 'var(--orange)' }}>₹900</strong>
+                <strong style={{ color: 'var(--orange)' }}>{formatCurrency(yesterdayExpenses)}</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--border)' }}>
                 <span style={{ color: 'var(--text-secondary)' }}>Net Profit:</span>
-                <strong style={{ color: 'var(--emerald)' }}>₹1,550</strong>
+                <strong style={{ color: 'var(--emerald)' }}>{formatCurrency(yesterdayProfit)}</strong>
               </div>
             </div>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--background)', borderRadius: '10px', padding: '10px 14px', border: '1px solid var(--border)', marginTop: '16px' }}>
             <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Audit Profit Margin:</span>
-            <strong style={{ fontSize: '1.15rem', color: 'var(--primary)' }}>34% Margin</strong>
+            <strong style={{ fontSize: '1.15rem', color: 'var(--primary)' }}>{yesterdayProfitMargin}% Margin</strong>
           </div>
         </div>
 

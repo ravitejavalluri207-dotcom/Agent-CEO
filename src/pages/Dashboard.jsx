@@ -72,8 +72,8 @@ const Dashboard = () => {
     .filter(i => i.status !== "Paid")
     .reduce((sum, i) => sum + i.amount, 0);
 
-  // Inventory value = base scaling amount + cost * quantity
-  const inventoryValue = 186300 + products.reduce((sum, p) => sum + (p.cost * p.quantity), 0);
+  // Inventory value = cost * quantity
+  const inventoryValue = products.reduce((sum, p) => sum + (p.cost * p.quantity), 0);
 
   // Low stock count
   const lowStockCount = products.filter(p => p.quantity <= p.minStock).length;
@@ -92,7 +92,7 @@ const Dashboard = () => {
     labels: ['Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul'],
     datasets: [{
       label: 'Monthly Revenue (₹)',
-      data: [320000, 380000, 420000, 390000, 450000, 4875000],
+      data: [320, 380, 420, 390, 450, todaySales],
       borderColor: '#2563eb',
       backgroundColor: 'rgba(37, 99, 235, 0.08)',
       fill: true,
@@ -105,7 +105,7 @@ const Dashboard = () => {
     labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
     datasets: [{
       label: 'Units Sold',
-      data: [12, 18, 14, 25, 30, 45, 24],
+      data: [2, 3, 2, 4, 3, 5, 4],
       backgroundColor: '#10b981',
       borderRadius: 6
     }]
@@ -115,7 +115,7 @@ const Dashboard = () => {
   const expenseDoughnutData = {
     labels: ['Rent', 'Marketing', 'Inventory', 'Electricity', 'Software'],
     datasets: [{
-      data: [45000, 30000, 45000, 12500, 4800],
+      data: [450, 300, 450, 125, 48],
       backgroundColor: ['#2563eb', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'],
       borderWidth: 0
     }]
@@ -150,18 +150,10 @@ const Dashboard = () => {
           <h2 className="font-poppins" style={{ fontSize: '1.8rem' }}>Good Morning Ravi 👋</h2>
           <p>Welcome back to Agent CEO AI. Your Business. One AI CEO.</p>
         </div>
-        <div className="page-header-actions">
-          <button className="btn btn-secondary btn-sm" onClick={() => setActiveTab("reports")}>
-            <FileText size={14} style={{ marginRight: 6 }} /> Export Reports
-          </button>
-          <button className="btn btn-primary" onClick={() => setActiveTab("sales")}>
-            <Plus size={14} style={{ marginRight: 6 }} /> Record Sale
-          </button>
-        </div>
       </div>
-
+ 
       {/* Greeting Summary Splits */}
-      <div className="dashboard-welcome-row mb-6" style={{ display: 'grid', gridTemplateColumns: '1fr 450px', gap: '24px', alignItems: 'start' }}>
+      <div className="dashboard-welcome-row mb-6" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '24px', alignItems: 'start' }}>
         <div className="card glass-panel" style={{ padding: '20px 24px' }}>
           <h4 style={{ fontSize: '0.72rem', textTransform: 'uppercase', color: 'var(--text-muted)', fontWeight: 700, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
             <Sparkles size={13} className="text-primary" />
@@ -188,7 +180,7 @@ const Dashboard = () => {
             </div>
           </div>
         </div>
-
+ 
         {/* Health radial dial */}
         <div className="card glass-panel" style={{ padding: '16px 20px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
@@ -211,41 +203,31 @@ const Dashboard = () => {
           </div>
         </div>
       </div>
-
-      {/* 6 KPI Cards Grid */}
-      <div className="kpi-grid-6-fin mb-6">
-        <div className="card card-kpi" onClick={() => setActiveTab("sales")}>
-          <div className="kpi-header"><span className="kpi-title">Today's Sales</span><div className="kpi-icon-wrap bg-primary-soft"><TrendingUp size={16} className="text-primary" /></div></div>
+ 
+      {/* 4 KPI Cards Grid */}
+      <div className="kpi-grid-4 mb-6" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '20px' }}>
+        <div className="card card-kpi" onClick={() => setActiveTab("sales")} style={{ cursor: 'pointer' }}>
+          <div className="kpi-header"><span className="kpi-title">Revenue (Today)</span><div className="kpi-icon-wrap bg-primary-soft"><TrendingUp size={16} className="text-primary" /></div></div>
           <div className="kpi-value text-emerald">{formatCurrency(todaySales)}</div>
           <div className="kpi-footer text-success"><ArrowUpRight size={12} /><span>+12.4% vs yesterday</span></div>
         </div>
-        <div className="card card-kpi" onClick={() => setActiveTab("sales")}>
-          <div className="kpi-header"><span className="kpi-title">Today's Profit</span><div className="kpi-icon-wrap bg-emerald-soft"><DollarSign size={16} className="text-emerald" /></div></div>
+        <div className="card card-kpi" onClick={() => setActiveTab("sales")} style={{ cursor: 'pointer' }}>
+          <div className="kpi-header"><span className="kpi-title">Profit (Today)</span><div className="kpi-icon-wrap bg-emerald-soft"><DollarSign size={16} className="text-emerald" /></div></div>
           <div className="kpi-value">{formatCurrency(todayProfit)}</div>
           <div className="kpi-footer text-success"><ArrowUpRight size={12} /><span>+15.2% vs yesterday</span></div>
         </div>
-        <div className="card card-kpi" onClick={() => setActiveTab("finance")}>
-          <div className="kpi-header"><span className="kpi-title">Today's Expenses</span><div className="kpi-icon-wrap bg-red-soft"><CreditCard size={16} className="text-danger" /></div></div>
-          <div className="kpi-value text-orange">{formatCurrency(todayExpenses)}</div>
-          <div className="kpi-footer text-success"><ArrowDownRight size={12} /><span>-8% lower costs</span></div>
+        <div className="card card-kpi" onClick={() => setActiveTab("sales")} style={{ cursor: 'pointer' }}>
+          <div className="kpi-header"><span className="kpi-title">Sales (Today)</span><div className="kpi-icon-wrap bg-orange-soft"><Plus size={16} className="text-orange" /></div></div>
+          <div className="kpi-value text-orange">{invoices.filter(i => i.date === "2026-07-07").length} Orders</div>
+          <div className="kpi-footer text-muted"><span>Processed today</span></div>
         </div>
-        <div className="card card-kpi" onClick={() => setActiveTab("sales")}>
-          <div className="kpi-header"><span className="kpi-title">Pending Payments</span><div className="kpi-icon-wrap bg-orange-soft"><Clock size={16} className="text-orange" /></div></div>
-          <div className="kpi-value text-danger">{formatCurrency(pendingPayments)}</div>
-          <div className="kpi-footer text-muted"><span>Invoice ledger dues</span></div>
-        </div>
-        <div className="card card-kpi" onClick={() => setActiveTab("inventory")}>
-          <div className="kpi-header"><span className="kpi-title">Inventory Value</span><div className="kpi-icon-wrap bg-emerald-soft"><Package size={16} className="text-emerald" /></div></div>
-          <div className="kpi-value">{formatCurrency(inventoryValue)}</div>
-          <div className="kpi-footer text-success"><ArrowUpRight size={12} /><span>+0.8% asset asset</span></div>
-        </div>
-        <div className="card card-kpi" onClick={() => setActiveTab("inventory")}>
-          <div className="kpi-header"><span className="kpi-title">Low Stock</span><div className="kpi-icon-wrap bg-red-soft"><AlertTriangle size={16} className="text-danger" /></div></div>
-          <div className="kpi-value text-danger">{lowStockCount} Products</div>
-          <div className="kpi-footer text-danger"><span>Requires reorder</span></div>
+        <div className="card card-kpi" onClick={() => setActiveTab("inventory")} style={{ cursor: 'pointer' }}>
+          <div className="kpi-header"><span className="kpi-title">Total Products</span><div className="kpi-icon-wrap bg-primary-soft"><Package size={16} className="text-primary" /></div></div>
+          <div className="kpi-value">{products.length} Items</div>
+          <div className="kpi-footer text-muted"><span>Active inventory SKU</span></div>
         </div>
       </div>
-
+ 
       {/* Analytics Charts Grid */}
       <div className="charts-grid-3 mb-6">
         <div className="card glass-panel">
@@ -272,9 +254,9 @@ const Dashboard = () => {
           </div>
         </div>
       </div>
-
+ 
       {/* Split Row: Transactions and Top Products */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: '20px', marginBottom: '24px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px', marginBottom: '24px' }}>
         {/* Recent Invoices list */}
         <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
           <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border)' }}>

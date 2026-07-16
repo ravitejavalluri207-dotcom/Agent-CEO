@@ -39,17 +39,15 @@ export const AppProvider = ({ children }) => {
   ]);
 
   const defaultInvoices = [
-    { id: "INV-1001", customer: "John Doe", company: "My Business", date: "2026-07-07", due: "2026-07-21", item: "Whole Milk Pack (1L)", qty: 5, subtotal: 300, gst: 54, discount: 0, amount: 354, method: "UPI", status: "Paid", profit: 100, time: "10:20 AM" },
-    { id: "INV-2026-001", customer: "Priya Sharma", company: "Ravi Traders", date: "2026-07-07", due: "2026-07-21", item: "Premium Basmati Rice", qty: 100, subtotal: 12000, gst: 2160, discount: 0, amount: 14160, method: "UPI", status: "Paid", profit: 4000, time: "09:15 AM" },
-    { id: "INV-2026-002", customer: "Amit Patel", company: "Apna Bazar", date: "2026-07-07", due: "2026-07-21", item: "Pro Ultra Laptop 16\"", qty: 1, subtotal: 12580, gst: 2264, discount: 500, amount: 14344, method: "Bank Transfer", status: "Paid", profit: 2580, time: "08:30 AM" },
-    { id: "INV-2026-003", customer: "Rajesh Kumar", company: "Sharma Stores", date: "2026-07-06", due: "2026-07-20", item: "Ergonomic Mesh Chair", qty: 10, subtotal: 25000, gst: 4500, discount: 1000, amount: 28500, method: "Cheque", status: "Pending", profit: 10000, time: "Yesterday" }
+    { id: "INV-1001", customer: "John Doe", company: "My Business", date: "2026-07-07", due: "2026-07-21", item: "Whole Milk Pack (1L)", qty: 2, subtotal: 120, gst: 0, discount: 0, amount: 120, method: "UPI", status: "Paid", profit: 30, time: "10:20 AM" },
+    { id: "INV-1002", customer: "Priya Sharma", company: "Ravi Traders", date: "2026-07-07", due: "2026-07-21", item: "Ata Flour 1kg", qty: 1, subtotal: 90, gst: 0, discount: 0, amount: 90, method: "Cash", status: "Paid", profit: 20, time: "12:15 PM" },
+    { id: "INV-1003", customer: "Amit Patel", company: "Apna Bazar", date: "2026-07-06", due: "2026-07-20", item: "Premium Basmati Rice", qty: 2, subtotal: 240, gst: 0, discount: 0, amount: 240, method: "UPI", status: "Paid", profit: 60, time: "Yesterday" },
+    { id: "INV-1004", customer: "Rajesh Kumar", company: "Sharma Stores", date: "2026-07-06", due: "2026-07-20", item: "Organic Refined Oil (1L)", qty: 1, subtotal: 180, gst: 0, discount: 0, amount: 180, method: "Cash", status: "Pending", profit: 40, time: "Yesterday" }
   ];
 
   const defaultExpenses = [
-    { payee: "Office Rent Co.", category: "Rent", amount: 45000, date: "2026-07-07", ref: "EXP-001", status: "Paid", type: "Expense", method: "Bank Transfer" },
-    { payee: "Meta Ads Platform", category: "Marketing", amount: 30000, date: "2026-07-07", ref: "EXP-002", status: "Paid", type: "Expense", method: "Credit Card" },
-    { payee: "Krishna Dairy", category: "Inventory Purchases", amount: 45000, date: "2026-07-06", ref: "EXP-003", status: "Paid", type: "Expense", method: "UPI" },
-    { payee: "Tata Power", category: "Electricity", amount: 12500, date: "2026-07-06", ref: "EXP-004", status: "Paid", type: "Expense", method: "UPI" }
+    { payee: "Supplier Restock", category: "Inventory Purchases", amount: 80, date: "2026-07-07", ref: "EXP-001", status: "Paid", type: "Expense", method: "UPI" },
+    { payee: "Electricity Retail", category: "Electricity", amount: 110, date: "2026-07-06", ref: "EXP-002", status: "Paid", type: "Expense", method: "UPI" }
   ];
 
   const defaultNotifications = [

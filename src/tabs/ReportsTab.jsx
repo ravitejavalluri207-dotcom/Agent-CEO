@@ -171,6 +171,52 @@ const ReportsTab = () => {
     addNotification("Report CSV downloaded.", "success");
   };
 
+  // --- Range filtering helper calculations ---
+  const getFilteredPeriodData = () => {
+    const today = new Date("2026-07-07");
+    
+    const filteredInvoices = invoices.filter(i => {
+      const invDate = new Date(i.date);
+      if (duration === "Last 30 Days") {
+        const diffTime = Math.abs(today - invDate);
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        return diffDays <= 30;
+      } else if (duration === "Quarter 2 (FY 2026)") {
+        return invDate.getFullYear() === 2026 && [6, 7, 8].includes(invDate.getMonth());
+      } else if (duration === "Year-to-Date (YTD)") {
+        return invDate.getFullYear() === 2026 && invDate <= today;
+      }
+      return true;
+    });
+
+    const filteredExpenses = expenses.filter(e => {
+      const expDate = new Date(e.date);
+      if (duration === "Last 30 Days") {
+        const diffTime = Math.abs(today - expDate);
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        return diffDays <= 30;
+      } else if (duration === "Quarter 2 (FY 2026)") {
+        return expDate.getFullYear() === 2026 && [6, 7, 8].includes(expDate.getMonth());
+      } else if (duration === "Year-to-Date (YTD)") {
+        return expDate.getFullYear() === 2026 && expDate <= today;
+      }
+      return true;
+    });
+
+    const rev = filteredInvoices.filter(i => i.status === "Paid").reduce((s, i) => s + i.amount, 0);
+    const exp = filteredExpenses.reduce((s, e) => s + e.amount, 0);
+    const profit = filteredInvoices.filter(i => i.status === "Paid").reduce((s, i) => s + (i.profit || Math.round(i.amount * 0.35)), 0);
+    const salesCount = filteredInvoices.filter(i => i.status === "Paid").length;
+
+    return { rev, exp, profit, salesCount };
+  };
+
+  const periodData = getFilteredPeriodData();
+  const todayInvoices = invoices.filter(i => i.date === "2026-07-07" && i.status === "Paid");
+  const todayRevenue = todayInvoices.reduce((s, i) => s + i.amount, 0);
+  const todayProfit = todayInvoices.reduce((s, i) => s + (i.profit || Math.round(i.amount * 0.35)), 0);
+  const todaySalesCount = todayInvoices.length;
+
   return (
     <div className="crm-page" style={{ position: 'relative' }}>
 
@@ -193,7 +239,7 @@ const ReportsTab = () => {
         </div>
       </div>
 
-      <div className="grid-2-col mb-6">
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px', marginBottom: '24px' }}>
         {/* Left Form card */}
         <div className="card">
           <div className="card-header-flex">
@@ -228,45 +274,59 @@ const ReportsTab = () => {
           </div>
         </div>
 
-        {/* Right Directory card */}
-        <div className="card">
-          <div className="card-header-flex">
-            <div><h3 className="card-title font-poppins">Compiled Statements</h3><p className="card-subtitle">Audit logs ready for download</p></div>
-            <span className="badge badge-success">4 Logs</span>
+        {/* Right Summary Panel */}
+        <div className="card glass-panel" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div className="card-header-flex" style={{ borderBottom: '1px solid var(--border)', paddingBottom: '10px' }}>
+            <div>
+              <h3 className="card-title font-poppins">Period & Today Summary</h3>
+              <p className="card-subtitle">Live ledger compilation metrics</p>
+            </div>
+            <span className="badge badge-primary">Active Parameters</span>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justify: 'space-between', padding: '10px 14px', borderRadius: '10px', background: 'var(--background)', border: '1px solid var(--border)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <FileText size={16} className="text-primary" />
-                <div>
-                  <strong style={{ fontSize: '0.8rem', display: 'block' }}>Q2 Profit Reconciliations</strong>
-                  <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>PDF · 1.2 MB</span>
-                </div>
+          {/* Today's Summary */}
+          <div>
+            <span style={{ fontSize: '0.68rem', textTransform: 'uppercase', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '8px' }}>Today's Performance (7 July 2026)</span>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '12px' }}>
+              <div style={{ background: 'var(--background)', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border)' }}>
+                <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>Revenue Today</span>
+                <strong style={{ display: 'block', fontSize: '1.05rem', color: 'var(--emerald)', marginTop: '2px' }}>₹{todayRevenue.toLocaleString('en-IN')}</strong>
               </div>
-              <button className="btn btn-ghost btn-sm" onClick={() => handleDownload("Q2 Profit Reconciliations.pdf")}><Download size={12} /></button>
+              <div style={{ background: 'var(--background)', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border)' }}>
+                <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>Profit Today</span>
+                <strong style={{ display: 'block', fontSize: '1.05rem', color: 'var(--primary)', marginTop: '2px' }}>₹{todayProfit.toLocaleString('en-IN')}</strong>
+              </div>
+              <div style={{ background: 'var(--background)', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border)' }}>
+                <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>Sales Today</span>
+                <strong style={{ display: 'block', fontSize: '1.05rem', marginTop: '2px' }}>{todaySalesCount} Orders</strong>
+              </div>
+              <div style={{ background: 'var(--background)', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border)' }}>
+                <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>Orders Today</span>
+                <strong style={{ display: 'block', fontSize: '1.05rem', marginTop: '2px' }}>{todayInvoices.reduce((s, i) => s + (i.qty || 1), 0)} items</strong>
+              </div>
             </div>
+          </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', justify: 'space-between', padding: '10px 14px', borderRadius: '10px', background: 'var(--background)', border: '1px solid var(--border)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <FileText size={16} className="text-emerald" />
-                <div>
-                  <strong style={{ fontSize: '0.8rem', display: 'block' }}>GST GSTR-1 Ledger Sheet</strong>
-                  <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>XLSX · 850 KB</span>
-                </div>
+          {/* Selected Period Summary */}
+          <div style={{ borderTop: '1px solid var(--border)', paddingTop: '16px' }}>
+            <span style={{ fontSize: '0.68rem', textTransform: 'uppercase', color: 'var(--text-muted)', fontWeight: 700, display: 'block', marginBottom: '8px' }}>Selected Period Metrics ({duration})</span>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '12px' }}>
+              <div>
+                <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>Period Revenue</span>
+                <span style={{ display: 'block', fontWeight: 700, fontSize: '0.95rem', marginTop: '2px' }}>₹{periodData.rev.toLocaleString('en-IN')}</span>
               </div>
-              <button className="btn btn-ghost btn-sm" onClick={() => handleDownload("GST GSTR-1 Ledger.xlsx")}><Download size={12} /></button>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', justify: 'space-between', padding: '10px 14px', borderRadius: '10px', background: 'var(--background)', border: '1px solid var(--border)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <FileText size={16} className="text-orange" />
-                <div>
-                  <strong style={{ fontSize: '0.8rem', display: 'block' }}>Safety Stock Projections</strong>
-                  <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>CSV · 2.1 MB</span>
-                </div>
+              <div>
+                <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>Period Expenses</span>
+                <span style={{ display: 'block', fontWeight: 700, fontSize: '0.95rem', color: 'var(--orange)', marginTop: '2px' }}>₹{periodData.exp.toLocaleString('en-IN')}</span>
               </div>
-              <button className="btn btn-ghost btn-sm" onClick={() => handleDownload("Safety Stock Projections.csv")}><Download size={12} /></button>
+              <div>
+                <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>Period Profit</span>
+                <span style={{ display: 'block', fontWeight: 700, fontSize: '0.95rem', color: 'var(--primary)', marginTop: '2px' }}>₹{periodData.profit.toLocaleString('en-IN')}</span>
+              </div>
+              <div>
+                <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>Sales Volume</span>
+                <span style={{ display: 'block', fontWeight: 700, fontSize: '0.95rem', marginTop: '2px' }}>{periodData.salesCount} Sales</span>
+              </div>
             </div>
           </div>
         </div>

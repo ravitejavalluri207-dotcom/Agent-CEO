@@ -8,12 +8,14 @@ const SettingsTab = () => {
   const [autopilot, setAutopilot] = useState(true);
   const [threshold, setThreshold] = useState("15% Stock");
   const [syncChannel, setSyncChannel] = useState("WhatsApp");
+  const [currency, setCurrency] = useState("Indian Rupee (₹)");
 
   const handleSave = (e) => {
     e.preventDefault();
     setProfile(form);
     localStorage.setItem("agent_ceo_registered_profile", JSON.stringify(form));
     addNotification("Business OS system configurations committed.", "success");
+    alert("Business profile settings saved successfully.");
   };
 
   return (
@@ -25,7 +27,7 @@ const SettingsTab = () => {
         </div>
       </div>
 
-      <div className="grid-2-col mb-6">
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '24px', marginBottom: '24px' }}>
         {/* Left Form */}
         <form onSubmit={handleSave} className="card">
           <div className="card-header-flex">
@@ -63,7 +65,11 @@ const SettingsTab = () => {
           </div>
           <div className="form-group mb-4">
             <label>System Currency</label>
-            <select className="form-control">
+            <select 
+              className="form-control" 
+              value={currency} 
+              onChange={(e) => setCurrency(e.target.value)}
+            >
               <option>Indian Rupee (₹)</option>
               <option>US Dollar ($)</option>
             </select>
@@ -128,7 +134,10 @@ const SettingsTab = () => {
 
           <button 
             className="btn btn-primary w-full mt-6" 
-            onClick={() => addNotification("Autopilot rule settings updated.", "success")}
+            onClick={() => {
+              addNotification("Autopilot rule settings committed to database.", "success");
+              alert("AI CEO Copilot Autopilot rules updated successfully.");
+            }}
           >
             Save Copilot Rules
           </button>
