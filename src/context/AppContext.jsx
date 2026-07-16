@@ -610,9 +610,9 @@ Return ONLY raw JSON (no markdown):
     let isSuccess = false;
 
     // ---- Multi-turn Add Product Context Recovery ----
-    // Scan the last 14 messages (user + agent) to collect: product name, cost, price, qty
-    // This allows the user to supply each piece of info in a separate message.
-    const recentHistory = chatHistory.slice(-14);
+    // Scan the last 14 messages (user + agent) from newest to oldest.
+    // Stop scanning once we encounter a completed product tick (✓).
+    const recentHistory = [...chatHistory.slice(-14), { sender: "user", text: raw }].reverse();
 
     // Helper to extract a number after a keyword from a string
     const extractNum = (str, ...patterns) => {
@@ -631,6 +631,9 @@ Return ONLY raw JSON (no markdown):
     let agentAskedForProduct = false;
 
     for (const msg of recentHistory) {
+      if (msg.sender === 'ai' && msg.text.includes("✓")) {
+        break; // Stop parsing older completed product flows
+      }
       const t = msg.text.toLowerCase();
 
       // If agent asked "what is the buying price" etc — this is an active product flow
