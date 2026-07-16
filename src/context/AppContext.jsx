@@ -277,6 +277,7 @@ Rules:
 - add_product: user wants to add/create/register a new product
   * If you have product name AND both cost(buying price) AND price(selling price) from current message OR conversation history → action="add_product", productName=<name>, cost=<number>, price=<number>, quantity=<number or 0>
   * If any of cost or price is MISSING → action="general", response="Please tell me the buying price (cost) and selling price for <product name>. Example: cost is 40, selling price is 60"
+- update_category: user wants to change/update category of an item → action="update_category", productName=<name>, category=<new category name>
 - query: user asks about specific product stock → action="query", sku=<SKU>
 - general: all other questions/chat
 
@@ -349,6 +350,25 @@ Return ONLY raw JSON (no markdown):
           return;
         }
 
+        if (parsed.action === 'update_category' && parsed.productName && parsed.category) {
+          const name = String(parsed.productName).trim();
+          const cat = String(parsed.category).trim();
+          const idx = products.findIndex(p => p.name.toLowerCase() === name.toLowerCase() || p.sku.toLowerCase() === name.toLowerCase());
+          if (idx > -1) {
+            const prod = products[idx];
+            const formattedCategory = cat.charAt(0).toUpperCase() + cat.slice(1);
+            setProducts(prev => {
+              const u = [...prev];
+              u[idx] = { ...prod, category: formattedCategory, updatedDate: today };
+              return u;
+            });
+            addNotification(`✓ Product "${prod.name}" category updated to "${formattedCategory}".`, "success");
+            triggerConfetti();
+            updateAiResponse(parsed.response || `✓ Category of **${prod.name}** updated to **${formattedCategory}**.`);
+            return;
+          }
+        }
+
         if (parsed.action === 'expense' && parsed.amount != null) {
           const ref = `EXP-${String(expenses.length + 1).padStart(3, '0')}`;
           setExpenses(prev => [{ payee: parsed.payee || "Miscellaneous", category: parsed.category || "General", amount: Number(parsed.amount), date: today, ref, status: "Paid", type: "Expense", method: "UPI" }, ...prev]);
@@ -405,7 +425,8 @@ Return ONLY raw JSON (no markdown):
       const t = msg.text.toLowerCase();
 
       // If agent asked "what is the buying price" etc — this is an active product flow
-      if (msg.sender === 'ai' && (t.includes("buying price") || t.includes("selling price") || t.includes("to add") || t.includes("to your inventory"))) {
+      // Avoid matching positive successful notifications starting with ✓
+      if (msg.sender === 'ai' && !msg.text.includes("✓") && (t.includes("buying price") || t.includes("selling price") || t.includes("please tell me") || t.includes("please provide") || t.includes("what is the cost") || t.includes("what is the price"))) {
         agentAskedForProduct = true;
         // Try to extract product name from agent message
         if (!ctxName) {
@@ -496,7 +517,44 @@ Return ONLY raw JSON (no markdown):
       }
     }
 
-    const isAddIntent = !!(agentAskedForProduct && ctxName) || !!(ctxName && (
+    // Category Update Handler
+    // Matches patterns like: "change category of books to education", "update books category to study", "set category of rice as grains"
+    const catMatch = raw.match(/(?:change|update|set)\s+(?:the\s+)?category\s+of\s+([A-Za-z][\w\s\-]{1,25}?)\s+to\s+([A-Za-z][\w\s\-]{1,25})/i) ||
+                     raw.match(/(?:change|update|set)\s+([A-Za-z][\w\s\-]{1,25}?)\s+category\s+to\s+([A-Za-z][\w\s\-]{1,25})/i) ||
+                     raw.match(/(?:set|mark)\s+([A-Za-z][\w\s\-]{1,25}?)\s+(?:category\s+)?as\s+([A-Za-z][\w\s\-]{1,25})/i);
+
+    if (!isSuccess && catMatch) {
+      const prodName = catMatch[1].replace(/\b(product|item|new|a|an|the)\b/gi, '').trim();
+      const newCategory = catMatch[2].trim();
+      
+      const idx = products.findIndex(p => p.name.toLowerCase() === prodName.toLowerCase() || p.name.toLowerCase().includes(prodName.toLowerCase()) || p.sku.toLowerCase() === prodName.toLowerCase());
+      if (idx > -1) {
+        const prod = products[idx];
+        const formattedCategory = newCategory.charAt(0).toUpperCase() + newCategory.slice(1);
+        setProducts(prev => {
+          const u = [...prev];
+          u[idx] = {
+            ...prod,
+            category: formattedCategory,
+            updatedDate: today
+          };
+          return u;
+        });
+        addNotification(`✓ Product "${prod.name}" category updated to "${formattedCategory}".`, "success");
+        triggerConfetti();
+        responseText = `✓ **Category Updated**. Successfully updated the category of **${prod.name}** to **${formattedCategory}**.`;
+        isSuccess = true;
+      } else {
+        responseText = `⚠️ I couldn't find a product named **"${prodName}"** in your inventory to update its category.`;
+        isSuccess = true;
+      }
+    }
+
+    // We only trigger add flow if:
+    // 1. Explicit add command was used
+    // 2. OR agent had previously asked for product details AND current raw input is providing numbers / values to reply
+    const currentHasPricing = lowerRaw.match(/(?:cost|price|buying|selling|buy|sell|qty|quantity|₹|rs\.?|\b\d+\b)/i);
+    const isAddIntent = !!(agentAskedForProduct && ctxName && currentHasPricing) || !!(ctxName && (
       lowerRaw.includes("add") || lowerRaw.includes("create") || lowerRaw.includes("register") || lowerRaw.includes("new product")
     ));
 
