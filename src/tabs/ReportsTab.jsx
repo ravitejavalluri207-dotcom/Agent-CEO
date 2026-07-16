@@ -223,8 +223,17 @@ const ReportsTab = () => {
       {/* Loading compilation Overlay */}
       {loading && (
         <div style={{
-          position: 'absolute', inset: 0, background: 'rgba(255,255,255,0.7)',
-          zIndex: 100, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center'
+          position: 'absolute', 
+          inset: 0, 
+          background: 'rgba(15, 23, 42, 0.45)',
+          backdropFilter: 'blur(6px)',
+          WebkitBackdropFilter: 'blur(6px)',
+          zIndex: 100, 
+          display: 'flex', 
+          flexDirection: 'column', 
+          alignItems: 'center', 
+          justifyContent: 'center',
+          borderRadius: '16px'
         }}>
           <div className="font-pulse" style={{ fontSize: '2.5rem', marginBottom: '14px' }}>📊</div>
           <strong style={{ fontSize: '0.95rem', color: 'var(--primary)' }}>Compiling Secure Audit Database...</strong>

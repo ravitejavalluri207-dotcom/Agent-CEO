@@ -1707,10 +1707,15 @@ h1, h2, h3, h4, h5, h6, .font-poppins {
    ========================================== */
 
 /* Top Navigation Extensions */
+.header-left {
+  flex-grow: 1;
+  max-width: 520px;
+}
+
 .header-search-wrap {
   position: relative;
   width: 100%;
-  max-width: 380px;
+  max-width: 520px;
 }
 
 .header-search-wrap .search-icon {
@@ -4066,4 +4071,26 @@ h1, h2, h3, h4, h5, h6, .font-poppins {
   .prompt-chips { flex-direction: row; flex-wrap: wrap; }
   .mobile-logo span:last-child { font-size: 0.85rem; }
   .mobile-bottom-tab { font-size: 0.6rem; }
+}
+
+/* Custom act-btn overrides to prevent layout overlaps */
+.act-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background-color: var(--card-bg);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: var(--transition);
+  padding: 0;
+}
+
+.act-btn:hover {
+  background-color: var(--grey-soft);
+  color: var(--text);
+  border-color: var(--text-muted);
 }

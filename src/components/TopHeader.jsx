@@ -3,8 +3,9 @@ import { AppContext } from '../context/AppContext';
 import { Search, Bell, Sun, Moon, Info, AlertTriangle, CheckCircle } from 'lucide-react';
 
 const TopHeader = () => {
-  const { theme, setTheme, notifications, setNotifications, profile } = useContext(AppContext);
+  const { theme, setTheme, notifications, setNotifications, profile, setActiveTab, setChatHistory, runAiCommand } = useContext(AppContext);
   const [showNotif, setShowNotif] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const toggleTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark';
@@ -24,14 +25,38 @@ const TopHeader = () => {
     return <Info size={14} className="text-primary" />;
   };
 
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    if (!searchQuery.trim()) return;
+    const query = searchQuery;
+    setSearchQuery("");
+    setActiveTab("ai-assistant");
+    
+    // Add user message to chat history
+    const userMsg = {
+      sender: 'user',
+      text: query,
+      time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
+    };
+    setChatHistory(prev => [...prev, userMsg]);
+    
+    // Run AI command handler
+    runAiCommand(query);
+  };
+
   return (
     <header className="top-header" style={{ position: 'relative', zIndex: 60 }}>
       {/* Search Input bar */}
       <div className="header-left">
-        <div className="header-search-wrap">
+        <form onSubmit={handleSearchSubmit} className="header-search-wrap">
           <Search size={16} className="search-icon" />
-          <input type="text" placeholder="Search invoices, customers, inventory or say a command..." />
-        </div>
+          <input 
+            type="text" 
+            placeholder="Search invoices, customers, inventory or say a command..." 
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+        </form>
       </div>
 
       {/* Actions and Notif Panel */}

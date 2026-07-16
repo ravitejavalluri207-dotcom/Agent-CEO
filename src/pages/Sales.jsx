@@ -347,10 +347,11 @@ const Sales = () => {
         </div>
 
         {/* Search bar */}
-        <div className="search-box-wrap" style={{ width: '280px' }}>
+        <div className="search-box-wrap" style={{ flex: 1, minWidth: '240px' }}>
           <Search size={14} className="search-icon" />
           <input
             type="text"
+            className="input-search"
             placeholder="Search sale ID, client or product..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}

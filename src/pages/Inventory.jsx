@@ -196,6 +196,7 @@ const Inventory = () => {
           <Search size={16} className="search-icon" />
           <input 
             type="text" 
+            className="input-search"
             placeholder="Search products by SKU, name or barcode..." 
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -303,8 +304,8 @@ const Inventory = () => {
                         {p.quantity === 0 ? 'Out of Stock' : (p.quantity <= p.minStock ? 'Low Stock' : 'In Stock')}
                       </span>
                     </td>
-                    <td>
-                      <div style={{ display: 'flex', gap: '4px', justifyContent: 'flex-end' }}>
+                    <td style={{ width: '90px', minWidth: '90px' }}>
+                      <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', paddingRight: '4px' }}>
                         <button className="act-btn" onClick={() => handleOpenEdit(p)} title="Edit Product"><Edit size={12} /></button>
                         <button className="act-btn" onClick={() => handleDelete(p.sku)} title="Delete Product" style={{ color: '#ef4444' }}><Trash2 size={12} /></button>
                       </div>
