@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 
 const Inventory = () => {
-  const { products, setProducts, addNotification, formatDate, stockHistory } = useContext(AppContext);
+  const { products, productsLoading, addProduct, updateProduct, deleteProduct, changeProductQuantity, addNotification, formatDate, stockHistory } = useContext(AppContext);
 
   // --- Filtering States ---
   const [search, setSearch] = useState("");
@@ -37,29 +37,23 @@ const Inventory = () => {
   const [form, setForm] = useState(defaultForm);
 
   // --- KPIs Counts ---
-  const totalProductsCount = 239 + products.length;
-  const totalVal = 2333240 + products.reduce((s, p) => s + (p.cost * p.quantity), 0);
+  const totalProductsCount = products.length;
+  const totalVal = products.reduce((s, p) => s + (p.cost * p.quantity), 0);
   const lowStockCount = products.filter(p => p.quantity > 0 && p.quantity <= p.minStock).length;
   const outOfStockCount = products.filter(p => p.quantity === 0).length;
 
   const categories = ["all", ...new Set(products.map(p => p.category))];
 
   // --- Qty Inline Modifiers ---
-  const adjustQty = (sku, change) => {
-    setProducts(prev => prev.map(p => {
-      if (p.sku === sku) {
-        const nextQty = Math.max(0, p.quantity + change);
-        const nextStatus = nextQty === 0 ? "Out of Stock" : (nextQty <= p.minStock ? "Low Stock" : "In Stock");
-        addNotification(`Stock level updated for ${p.name}.`, "info");
-        return {
-          ...p,
-          quantity: nextQty,
-          status: nextStatus,
-          updatedDate: new Date().toISOString().substring(0, 10)
-        };
-      }
-      return p;
-    }));
+  const adjustQty = async (sku, change) => {
+    const p = products.find(prod => prod.sku === sku);
+    if (!p) return;
+    try {
+      await changeProductQuantity(sku, change);
+      addNotification(`Stock level updated for ${p.name}.`, "info");
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   // --- Filter Logic ---
@@ -97,20 +91,24 @@ const Inventory = () => {
     setShowAddModal(true);
   };
 
-  const handleDelete = (sku) => {
+  const handleDelete = async (sku) => {
     if (!confirm("Are you sure you want to remove this product from the inventory ledger?")) return;
-    setProducts(prev => prev.filter(p => p.sku !== sku));
-    addNotification(`Product ${sku} deleted from inventory.`, "info");
+    try {
+      await deleteProduct(sku);
+      addNotification(`Product ${sku} deleted from inventory.`, "info");
+    } catch (err) {
+      console.error(err);
+    }
   };
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
     if (!form.name || !form.sku) {
       alert("Name and SKU are required.");
       return;
     }
 
-    const calculatedStatus = form.quantity === 0 ? "Out of Stock" : (form.quantity <= form.minStock ? "Low Stock" : "In Stock");
+    const calculatedStatus = Number(form.quantity) === 0 ? "Out of Stock" : (Number(form.quantity) <= Number(form.minStock) ? "Low Stock" : "In Stock");
     const formattedProduct = {
       ...form,
       cost: Number(form.cost),
@@ -121,19 +119,22 @@ const Inventory = () => {
       updatedDate: new Date().toISOString().substring(0, 10)
     };
 
-    if (editingProduct) {
-      setProducts(prev => prev.map(p => p.sku === editingProduct ? formattedProduct : p));
-      addNotification(`Product ${form.name} modified successfully.`, "success");
-    } else {
-      if (products.some(p => p.sku === form.sku)) {
-        alert("SKU already exists!");
-        return;
+    try {
+      if (editingProduct) {
+        await updateProduct(editingProduct, formattedProduct);
+        addNotification(`Product ${form.name} modified successfully.`, "success");
+      } else {
+        if (products.some(p => p.sku === form.sku)) {
+          alert("SKU already exists!");
+          return;
+        }
+        await addProduct(formattedProduct);
+        addNotification(`Product ${form.name} saved to inventory.`, "success");
       }
-      setProducts(prev => [formattedProduct, ...prev]);
-      addNotification(`Product ${form.name} saved to inventory.`, "success");
+      setShowAddModal(false);
+    } catch (err) {
+      console.error(err);
     }
-
-    setShowAddModal(false);
   };
 
   const handleCsvExport = () => {
@@ -249,7 +250,7 @@ const Inventory = () => {
               </thead>
               <tbody>
                 {filteredProducts.map(p => (
-                  <tr key={p.sku}>
+                  <tr key={p.id || p.sku}>
                     <td>
                       <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
                         <img 

@@ -38,16 +38,6 @@ export const AppProvider = ({ children }) => {
     { sku: "MLK-WHL-01", name: "Whole Milk Pack (1L)", change: 10, type: "Restock", date: "2026-07-06", ref: "EXP-003" }
   ]);
 
-  const defaultProducts = [
-    { name: "Rice", sku: "RIC-01", category: "Groceries", cost: 45, price: 60, quantity: 25, minStock: 5, supplier: "Bharat Agrotech", barcode: "890101230109", description: "Standard white rice grain.", status: "In Stock", image: "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=150&q=80", createdDate: "2026-07-01", updatedDate: "2026-07-07", unit: "kg" },
-    { name: "Whole Milk Pack (1L)", sku: "MLK-WHL-01", category: "Groceries", cost: 40, price: 60, quantity: 20, minStock: 5, supplier: "Krishna Dairy", barcode: "890101230105", description: "Pasteurized whole cream milk pack.", status: "In Stock", image: "https://images.unsplash.com/photo-1563636619-e9143da7973b?auto=format&fit=crop&w=150&q=80", createdDate: "2026-07-01", updatedDate: "2026-07-07", unit: "packets" },
-    { name: "Premium Basmati Rice", sku: "RIC-BAS-01", category: "Groceries", cost: 80, price: 120, quantity: 25, minStock: 5, supplier: "Bharat Agrotech", barcode: "890101230101", description: "Long-grain aromatic rice, raw aged.", status: "In Stock", image: "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=150&q=80", createdDate: "2026-07-01", updatedDate: "2026-07-07", unit: "bags" },
-    { name: "Ergonomic Mesh Chair", sku: "CHR-ERG-01", category: "Furniture", cost: 1500, price: 2500, quantity: 18, minStock: 3, supplier: "Comfort Seating", barcode: "890101230102", description: "Adjustable backrest mesh chair.", status: "In Stock", image: "https://images.unsplash.com/photo-1580481072645-022f9a6dbf27?auto=format&fit=crop&w=150&q=80", createdDate: "2026-07-01", updatedDate: "2026-07-07", unit: "units" },
-    { name: "4K IPS USB-C Monitor 27\"", sku: "MON-27-IPS", category: "Electronics", cost: 3000, price: 4400, quantity: 12, minStock: 2, supplier: "Nexus Displays", barcode: "890101230103", description: "UltraHD USB-C hub gaming monitor.", status: "In Stock", image: "https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?auto=format&fit=crop&w=150&q=80", createdDate: "2026-07-01", updatedDate: "2026-07-07", unit: "units" },
-    { name: "Pro Ultra Laptop 16\"", sku: "LAP-UL-16", category: "Electronics", cost: 10000, price: 12580, quantity: 8, minStock: 2, supplier: "Zenith Laptops", barcode: "890101230104", description: "Developer workspace ultra notebook.", status: "In Stock", image: "https://images.unsplash.com/photo-1496181130204-7552cc14ac4b?auto=format&fit=crop&w=150&q=80", createdDate: "2026-07-01", updatedDate: "2026-07-07", unit: "units" },
-    { name: "Organic Refined Oil (1L)", sku: "OIL-REF-01", category: "Groceries", cost: 90, price: 130, quantity: 4, minStock: 8, supplier: "Bharat Agrotech", barcode: "890101230106", description: "Double filtered organic soyabean oil.", status: "Low Stock", image: "https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=150&q=80", createdDate: "2026-07-01", updatedDate: "2026-07-07", unit: "bottles" }
-  ];
-
   const defaultInvoices = [
     { id: "INV-1001", customer: "John Doe", company: "My Business", date: "2026-07-07", due: "2026-07-21", item: "Whole Milk Pack (1L)", qty: 5, subtotal: 300, gst: 54, discount: 0, amount: 354, method: "UPI", status: "Paid", profit: 100, time: "10:20 AM" },
     { id: "INV-2026-001", customer: "Priya Sharma", company: "Ravi Traders", date: "2026-07-07", due: "2026-07-21", item: "Premium Basmati Rice", qty: 100, subtotal: 12000, gst: 2160, discount: 0, amount: 14160, method: "UPI", status: "Paid", profit: 4000, time: "09:15 AM" },
@@ -71,9 +61,8 @@ export const AppProvider = ({ children }) => {
     { sender: "ai", text: "Chief Executive Agent fully loaded. Try: *'add new product Wheat'*, *'I sold 3 milk packets'*, or *'show today profit'*.", time: "10:00 AM" }
   ];
 
-  const [products, setProducts] = useState(() => {
-    try { const s = localStorage.getItem("agent_ceo_state_products"); return s ? JSON.parse(s) : defaultProducts; } catch { return defaultProducts; }
-  });
+  const [products, setProducts] = useState([]);
+  const [productsLoading, setProductsLoading] = useState(false);
   const [invoices, setInvoices] = useState(() => {
     try { const s = localStorage.getItem("agent_ceo_state_invoices"); return s ? JSON.parse(s) : defaultInvoices; } catch { return defaultInvoices; }
   });
@@ -97,28 +86,6 @@ export const AppProvider = ({ children }) => {
 
       if (field === 'profile') {
         await supabase.from('profiles').upsert({ id: user.id, business_name: data.businessName, owner_name: data.ownerName, email: data.email, phone: data.phone, address: data.address, logo: data.logo });
-      } else if (field === 'products') {
-        const { data: dbItems } = await supabase.from('products').select('sku').eq('user_id', user.id);
-        const dbSkus = dbItems ? dbItems.map(x => x.sku) : [];
-        const currentSkus = data.map(p => p.sku);
-
-        // Delete items removed locally
-        const toDelete = dbSkus.filter(sku => !currentSkus.includes(sku));
-        if (toDelete.length > 0) {
-          await supabase.from('products').delete().eq('user_id', user.id).in('sku', toDelete);
-        }
-
-        // Separate insert vs update
-        const toInsert = data.filter(p => !dbSkus.includes(p.sku));
-        const toUpdate = data.filter(p => dbSkus.includes(p.sku));
-
-        if (toInsert.length > 0) {
-          await supabase.from('products').insert(toInsert.map(p => ({ user_id: user.id, name: p.name, sku: p.sku, category: p.category, cost: p.cost, price: p.price, quantity: p.quantity, min_stock: p.minStock, supplier: p.supplier, barcode: p.barcode, description: p.description, status: p.status, image: p.image, unit: p.unit })));
-        }
-
-        for (const p of toUpdate) {
-          await supabase.from('products').update({ name: p.name, category: p.category, cost: p.cost, price: p.price, quantity: p.quantity, min_stock: p.minStock, supplier: p.supplier, barcode: p.barcode, description: p.description, status: p.status, image: p.image, unit: p.unit }).eq('user_id', user.id).eq('sku', p.sku);
-        }
       } else if (field === 'invoices') {
         const { data: dbItems } = await supabase.from('invoices').select('id').eq('user_id', user.id);
         const dbIds = dbItems ? dbItems.map(x => x.id) : [];
@@ -183,10 +150,7 @@ export const AppProvider = ({ children }) => {
           } else {
             setProfile(prev => ({ ...prev, ownerName: displayName, email, businessName: session.user.user_metadata?.business_name || prev.businessName || "My Business" }));
           }
-          const { data: productsData, error: prodErr } = await supabase.from('products').select('*').eq('user_id', userId);
-          if (!prodErr && productsData && productsData.length > 0) {
-            setProducts(productsData.map(p => ({ name: p.name, sku: p.sku, category: p.category, cost: Number(p.cost), price: Number(p.price), quantity: p.quantity, minStock: p.min_stock, supplier: p.supplier, barcode: p.barcode, description: p.description, status: p.status, image: p.image, unit: p.unit })));
-          }
+          // Products loading handled globally on start
           const { data: invoicesData, error: invErr } = await supabase.from('invoices').select('*').eq('user_id', userId);
           if (!invErr && invoicesData && invoicesData.length > 0) {
             setInvoices(invoicesData.map(inv => ({ id: inv.id, customer: inv.customer, company: inv.company, date: inv.date, due: inv.due, item: inv.item, qty: inv.qty, subtotal: Number(inv.subtotal), gst: Number(inv.gst), discount: Number(inv.discount), amount: Number(inv.amount), profit: Number(inv.profit), method: inv.method, status: inv.status, time: inv.time, notes: inv.notes })));
@@ -210,7 +174,6 @@ export const AppProvider = ({ children }) => {
 
   // --- LocalStorage + Supabase sync hooks ---
   useEffect(() => { localStorage.setItem("agent_ceo_theme", theme); }, [theme]);
-  useEffect(() => { localStorage.setItem("agent_ceo_state_products", JSON.stringify(products)); syncToSupabase('products', products); }, [products]);
   useEffect(() => { localStorage.setItem("agent_ceo_state_invoices", JSON.stringify(invoices)); syncToSupabase('invoices', invoices); }, [invoices]);
   useEffect(() => { localStorage.setItem("agent_ceo_state_expenses", JSON.stringify(expenses)); syncToSupabase('expenses', expenses); }, [expenses]);
   useEffect(() => { localStorage.setItem("agent_ceo_state_notifications", JSON.stringify(notifications)); }, [notifications]);
@@ -230,11 +193,7 @@ export const AppProvider = ({ children }) => {
     const prod = products[prodIndex];
     if (prod.quantity < qty) return false;
     const finalQty = prod.quantity - qty;
-    setProducts(prev => {
-      const updated = [...prev];
-      updated[prodIndex] = { ...prod, quantity: finalQty, status: finalQty === 0 ? "Out of Stock" : (finalQty <= prod.minStock ? "Low Stock" : "In Stock"), updatedDate: new Date().toISOString().substring(0, 10) };
-      return updated;
-    });
+    changeProductQuantity(prod.sku, -qty);
     setStockHistory(prev => [{ sku: prod.sku, name: prod.name, change: -qty, type: "Sale", date: new Date().toISOString().substring(0, 10), ref: `INV-${String(invoices.length + 1001)}` }, ...prev]);
     const newId = `INV-${String(invoices.length + 1001)}`;
     const sellPrice = priceOverride !== null ? Number(priceOverride) : prod.price;
@@ -254,22 +213,217 @@ export const AppProvider = ({ children }) => {
   // --- Helper: clean search string ---
   const cleanStr = (str) => str.toLowerCase().replace(/\b(packets?|packs?|bags?|units?|items?|kgs?|kilos?|grams?)\b/g, '').replace(/\s+/g, ' ').trim();
 
-  // --- Helper: upsert a product (add new or update existing) ---
-  const upsertProduct = (name, cost, price, qty) => {
-    const today = new Date().toISOString().substring(0, 10);
-    setProducts(prev => {
-      const existsIdx = prev.findIndex(p => p.name.toLowerCase() === name.toLowerCase());
-      const updated = [...prev];
-      if (existsIdx > -1) {
-        const existing = updated[existsIdx];
-        updated[existsIdx] = { ...existing, cost, price, quantity: existing.quantity + qty, status: (existing.quantity + qty) > 0 ? "In Stock" : "Out of Stock", updatedDate: today };
-      } else {
-        const newSku = `${name.substring(0, 3).toUpperCase().replace(/\s/g, '')}-${String(prev.length + 1).padStart(2, '0')}`;
-        updated.push({ name, sku: newSku, category: "Groceries", cost, price, quantity: qty, minStock: 5, supplier: "Direct Procurement", barcode: `${Math.floor(100000000000 + Math.random() * 900000000000)}`, description: name, status: qty > 0 ? "In Stock" : "Out of Stock", image: "https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=150&q=80", createdDate: today, updatedDate: today, unit: "kg" });
+  // --- Supabase operations for Products ---
+  const loadProducts = async () => {
+    setProductsLoading(true);
+    try {
+      if (!supabase) return;
+      const { data, error } = await supabase
+        .from("products")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        console.error(error);
+      } else if (data) {
+        const mapped = data.map(p => ({
+          id: p.id,
+          name: p.name,
+          sku: p.sku,
+          category: p.category,
+          cost: Number(p.cost),
+          price: Number(p.price),
+          quantity: Number(p.quantity),
+          minStock: Number(p.min_stock),
+          supplier: p.supplier || "",
+          barcode: p.barcode || "",
+          description: p.description || "",
+          status: p.status || "In Stock",
+          image: p.image || "",
+          unit: p.unit || "units",
+          createdDate: p.created_at ? p.created_at.substring(0, 10) : "",
+          updatedDate: p.updated_at ? p.updated_at.substring(0, 10) : ""
+        }));
+        setProducts(mapped);
       }
-      return updated;
-    });
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setProductsLoading(false);
+    }
   };
+
+  const addProduct = async (productData) => {
+    try {
+      if (!supabase) return;
+      const row = {
+        name: productData.name,
+        sku: productData.sku,
+        category: productData.category,
+        cost: Number(productData.cost),
+        price: Number(productData.price),
+        quantity: Number(productData.quantity),
+        min_stock: Number(productData.minStock),
+        supplier: productData.supplier || "",
+        barcode: productData.barcode || "",
+        description: productData.description || "",
+        status: productData.status || "In Stock",
+        image: productData.image || "",
+        unit: productData.unit || "units"
+      };
+      const { error } = await supabase.from('products').insert([row]);
+      if (error) {
+        console.error(error);
+      } else {
+        await loadProducts();
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const updateProduct = async (sku, productData) => {
+    try {
+      if (!supabase) return;
+      const row = {
+        name: productData.name,
+        category: productData.category,
+        cost: Number(productData.cost),
+        price: Number(productData.price),
+        quantity: Number(productData.quantity),
+        min_stock: Number(productData.minStock),
+        supplier: productData.supplier || "",
+        barcode: productData.barcode || "",
+        description: productData.description || "",
+        status: productData.status || "In Stock",
+        image: productData.image || "",
+        unit: productData.unit || "units",
+        updated_at: new Date().toISOString()
+      };
+      const { error } = await supabase.from('products').update(row).eq('sku', sku);
+      if (error) {
+        console.error(error);
+      } else {
+        await loadProducts();
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const deleteProduct = async (sku) => {
+    try {
+      if (!supabase) return;
+      const { error } = await supabase.from('products').delete().eq('sku', sku);
+      if (error) {
+        console.error(error);
+      } else {
+        await loadProducts();
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const changeProductQuantity = async (sku, change) => {
+    try {
+      if (!supabase) return;
+      const { data, error: fetchErr } = await supabase
+        .from('products')
+        .select('quantity, min_stock')
+        .eq('sku', sku)
+        .single();
+      if (fetchErr) {
+        console.error(fetchErr);
+        return;
+      }
+      if (data) {
+        const nextQty = Math.max(0, Number(data.quantity) + change);
+        const calculatedStatus = nextQty === 0 ? "Out of Stock" : (nextQty <= Number(data.min_stock) ? "Low Stock" : "In Stock");
+        const { error: updateErr } = await supabase
+          .from('products')
+          .update({
+            quantity: nextQty,
+            status: calculatedStatus,
+            updated_at: new Date().toISOString()
+          })
+          .eq('sku', sku);
+        if (updateErr) {
+          console.error(updateErr);
+        } else {
+          await loadProducts();
+        }
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const upsertProduct = async (name, cost, price, qty) => {
+    try {
+      if (!supabase) return;
+      const { data, error: fetchErr } = await supabase
+        .from('products')
+        .select('*')
+        .ilike('name', name)
+        .limit(1);
+      
+      if (fetchErr) {
+        console.error(fetchErr);
+        return;
+      }
+
+      if (data && data.length > 0) {
+        const existing = data[0];
+        const nextQty = Math.max(0, Number(existing.quantity) + qty);
+        const calculatedStatus = nextQty === 0 ? "Out of Stock" : (nextQty <= Number(existing.min_stock) ? "Low Stock" : "In Stock");
+        const { error: updateErr } = await supabase
+          .from('products')
+          .update({
+            cost: Number(cost),
+            price: Number(price),
+            quantity: nextQty,
+            status: calculatedStatus,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', existing.id);
+        if (updateErr) {
+          console.error(updateErr);
+        } else {
+          await loadProducts();
+        }
+      } else {
+        const newSku = `${name.substring(0, 3).toUpperCase().replace(/\s/g, '')}-${String(products.length + 1).padStart(2, '0')}`;
+        const row = {
+          name,
+          sku: newSku,
+          category: "Groceries",
+          cost: Number(cost),
+          price: Number(price),
+          quantity: Number(qty),
+          min_stock: 5,
+          supplier: "Direct Procurement",
+          barcode: `${Math.floor(100000000000 + Math.random() * 900000000000)}`,
+          description: name,
+          status: Number(qty) > 0 ? "In Stock" : "Out of Stock",
+          image: "https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=150&q=80",
+          unit: "kg"
+        };
+        const { error: insertErr } = await supabase.from('products').insert([row]);
+        if (insertErr) {
+          console.error(insertErr);
+        } else {
+          await loadProducts();
+        }
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  useEffect(() => {
+    loadProducts();
+  }, []);
 
   // --- AI Command Engine ---
   const runAiCommand = async (text) => {
@@ -409,11 +563,14 @@ Return ONLY raw JSON (no markdown):
           if (idx > -1) {
             const prod = products[idx];
             const formattedCategory = cat.charAt(0).toUpperCase() + cat.slice(1);
-            setProducts(prev => {
-              const u = [...prev];
-              u[idx] = { ...prod, category: formattedCategory, updatedDate: today };
-              return u;
-            });
+            (async () => {
+              try {
+                await supabase.from('products').update({ category: formattedCategory, updated_at: new Date().toISOString() }).eq('sku', prod.sku);
+                await loadProducts();
+              } catch (e) {
+                console.error(e);
+              }
+            })();
             addNotification(`✓ Product "${prod.name}" category updated to "${formattedCategory}".`, "success");
             triggerConfetti();
             updateAiResponse(parsed.response || `✓ Category of **${prod.name}** updated to **${formattedCategory}**.`);
@@ -583,15 +740,14 @@ Return ONLY raw JSON (no markdown):
       if (idx > -1) {
         const prod = products[idx];
         const formattedCategory = newCategory.charAt(0).toUpperCase() + newCategory.slice(1);
-        setProducts(prev => {
-          const u = [...prev];
-          u[idx] = {
-            ...prod,
-            category: formattedCategory,
-            updatedDate: today
-          };
-          return u;
-        });
+        (async () => {
+          try {
+            await supabase.from('products').update({ category: formattedCategory, updated_at: new Date().toISOString() }).eq('sku', prod.sku);
+            await loadProducts();
+          } catch (e) {
+            console.error(e);
+          }
+        })();
         addNotification(`✓ Product "${prod.name}" category updated to "${formattedCategory}".`, "success");
         triggerConfetti();
         responseText = `✓ **Category Updated**. Successfully updated the category of **${prod.name}** to **${formattedCategory}**.`;
@@ -689,7 +845,7 @@ Return ONLY raw JSON (no markdown):
           const prod = products[idx];
           if (prod.quantity >= qty) {
             const finalQty = prod.quantity - qty;
-            setProducts(prev => { const u = [...prev]; u[idx] = { ...prod, quantity: finalQty, status: finalQty === 0 ? "Out of Stock" : finalQty <= prod.minStock ? "Low Stock" : "In Stock", updatedDate: today }; return u; });
+            changeProductQuantity(prod.sku, -qty);
             const newId = `INV-${invoices.length + 1001}`;
             const subtotal = prod.price * qty;
             const gstAmt = Math.round(subtotal * 0.18);
@@ -716,7 +872,7 @@ Return ONLY raw JSON (no markdown):
         if (idx > -1) {
           const prod = products[idx];
           const finalQty = prod.quantity + qty;
-          setProducts(prev => { const u = [...prev]; u[idx] = { ...prod, quantity: finalQty, status: "In Stock", updatedDate: today }; return u; });
+          changeProductQuantity(prod.sku, qty);
           const costAmt = prod.cost * qty;
           const ref = `EXP-${String(expenses.length + 1).padStart(3, '0')}`;
           setExpenses(prev => [{ payee: prod.supplier || "Supplier", category: "Inventory Purchases", amount: costAmt, date: today, ref, status: "Paid", type: "Expense", method: "UPI" }, ...prev]);
@@ -792,7 +948,8 @@ Return ONLY raw JSON (no markdown):
   const logOut = async () => {
     if (supabase) { try { await supabase.auth.signOut(); } catch (e) { console.warn("Supabase signout failed:", e); } }
     setProfile({ businessName: "", ownerName: "", email: "", phone: "", gst: "", address: "", hours: "9:00 AM - 9:00 PM", subscription: "Enterprise Tier", employees: "0 Staff Members", logo: "👔" });
-    setProducts(defaultProducts);
+    setProducts([]);
+    loadProducts();
     setInvoices(defaultInvoices);
     setExpenses(defaultExpenses);
     setNotifications(defaultNotifications);
@@ -812,6 +969,12 @@ Return ONLY raw JSON (no markdown):
       authLoading, setAuthLoading,
       profile, setProfile,
       products, setProducts,
+      productsLoading,
+      loadProducts,
+      addProduct,
+      updateProduct,
+      deleteProduct,
+      changeProductQuantity,
       invoices, setInvoices,
       expenses, setExpenses,
       notifications, setNotifications,
