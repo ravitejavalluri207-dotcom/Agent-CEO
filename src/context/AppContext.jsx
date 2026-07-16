@@ -521,21 +521,29 @@ ${productContext}
 
 You must return a raw JSON object and nothing else. Do not wrap it in markdown block text (such as \`\`\`json). The JSON structure must be:
 {
-  "action": "sale" | "restock" | "expense" | "query" | "general",
-  "sku": "matching SKU here if action is sale or restock, otherwise null",
+  "action": "sale" | "restock" | "expense" | "query" | "general" | "add_product",
+  "sku": "matching SKU here if action is sale, restock, or query, otherwise null",
   "qty": 3,
   "payee": "vendor/store name if action is expense or restock, otherwise null",
   "amount": 200,
   "category": "Rent" | "Marketing" | "Software" | "Electricity" | "Transport" | "Supplier Purchases" or other category for expense, otherwise null",
-  "response": "Your hyper-focused answer. Answer ONLY the specific question asked by the user. Do NOT mention any unsolicited metrics, do NOT output general summaries unless explicitly asked, and do NOT include help instructions."
+  "response": "Your hyper-focused answer. Answer ONLY the specific question asked by the user.",
+  "productName": "name of product if action is add_product, otherwise null",
+  "cost": 50, // buying price of new product if action is add_product
+  "price": 80, // selling price of new product if action is add_product
+  "quantity": 10 // initial stock count if action is add_product
 }
 
 Rules:
-1. For sale: set action to "sale" and deduct stock (e.g. user says "remove 10bags", "deduct 5 kg", "reduce", "take out", "decrease", "use", "consume", "sold", "sell"). Map SKU.
-2. For restock: set action to "restock" and add stock (e.g. user says "add 2 units", "restock", "increase", "purchase from supplier", "buy to inventory", "receive", "bought"). Map SKU.
+1. For sale: set action to "sale" and deduct stock. Map SKU.
+2. For restock: set action to "restock" and add stock. Map SKU.
 3. For expense: set action to "expense" and store operational cost, vendor, amount.
-4. For query/general: check stock or financials and reply strictly to the question asked.
-5. If the product is not in list but mentioned, try your best to map it.`;
+4. For adding/updating a product (action: "add_product"): 
+   - Check if you have the product name, cost (buying price), and price (selling price) in either the user command or recent conversation history.
+   - If cost or price is NOT provided, set action to "general" and return a response asking the user for the missing fields (e.g. "Sure, what is the buying price (cost) and selling price for Wheat?"). Do not set action to "add_product" until prices are known.
+   - If they are provided, set action to "add_product", specify "productName", "cost", "price", and "quantity" (default quantity to 0 if not mentioned). Set "response" to a friendly success message.
+5. For query/general: check stock or financials and reply strictly to the question asked.
+6. If the product is not in list but mentioned, try your best to map it.`;
 
         const apiResponse = await fetch("/xai-api/v1/chat/completions", {
           method: "POST",
@@ -596,21 +604,29 @@ ${productContext}
 
 You must return a raw JSON object and nothing else. The JSON structure must be:
 {
-  "action": "sale" | "restock" | "expense" | "query" | "general",
-  "sku": "matching SKU here if action is sale or restock, otherwise null",
+  "action": "sale" | "restock" | "expense" | "query" | "general" | "add_product",
+  "sku": "matching SKU here if action is sale, restock, or query, otherwise null",
   "qty": 3,
   "payee": "vendor/store name if action is expense or restock, otherwise null",
   "amount": 200,
   "category": "Rent" | "Marketing" | "Software" | "Electricity" | "Transport" | "Supplier Purchases" or other category for expense, otherwise null",
-  "response": "Your hyper-focused answer. Answer ONLY the specific question asked by the user. Do NOT mention any unsolicited metrics, do NOT output general summaries unless explicitly asked, and do NOT include help instructions. It must be written naturally following the conversation flow."
+  "response": "Your hyper-focused answer. Answer ONLY the specific question asked by the user.",
+  "productName": "name of product if action is add_product, otherwise null",
+  "cost": 50, // buying price of new product if action is add_product
+  "price": 80, // selling price of new product if action is add_product
+  "quantity": 10 // initial stock count if action is add_product
 }
 
 Rules:
-1. For sale: set action to "sale" and deduct stock (e.g. user says "remove 10bags", "deduct 5 kg", "reduce", "take out", "decrease", "use", "consume", "sold", "sell"). Map SKU.
-2. For restock: set action to "restock" and add stock (e.g. user says "add 2 units", "restock", "increase", "purchase from supplier", "buy to inventory", "receive", "bought"). Map SKU.
+1. For sale: set action to "sale" and deduct stock. Map SKU.
+2. For restock: set action to "restock" and add stock. Map SKU.
 3. For expense: set action to "expense" and store operational cost, vendor, amount.
-4. For query/general: check stock or financials and reply strictly to the question asked.
-5. If the product is not in list but mentioned, try your best to map it.`;
+4. For adding/updating a product (action: "add_product"): 
+   - Check if you have the product name, cost (buying price), and price (selling price) in either the user command or recent conversation history.
+   - If cost or price is NOT provided, set action to "general" and return a response asking the user for the missing fields (e.g. "Sure, what is the buying price (cost) and selling price for Wheat?"). Do not set action to "add_product" until prices are known.
+   - If they are provided, set action to "add_product", specify "productName", "cost", "price", and "quantity" (default quantity to 0 if not mentioned). Set "response" to a friendly success message.
+5. For query/general: check stock or financials and reply strictly to the question asked.
+6. If the product is not in list but mentioned, try your best to map it.`;
 
         const apiResponse = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${geminiKey.trim()}`, {
           method: "POST",
@@ -711,6 +727,53 @@ Rules:
             triggerConfetti();
             actionTriggered = true;
           }
+        } else if (parsed.action === 'add_product' && parsed.productName && parsed.cost && parsed.price) {
+          const name = parsed.productName;
+          const cost = Number(parsed.cost);
+          const price = Number(parsed.price);
+          const quantity = Number(parsed.quantity || 0);
+
+          setProducts(prev => {
+            const existsIdx = prev.findIndex(p => p.name.toLowerCase() === name.toLowerCase());
+            let updated = [...prev];
+            const newSku = `${name.substring(0, 3).toUpperCase()}-${String(prev.length + 1).padStart(2, '0')}`;
+            const newProductObj = {
+              name: name,
+              sku: newSku,
+              category: "Groceries",
+              cost: cost,
+              price: price,
+              quantity: quantity,
+              minStock: 5,
+              supplier: "Direct Procurement",
+              barcode: `${Math.floor(100000000000 + Math.random() * 900000000000)}`,
+              description: `Fresh ${name}`,
+              status: quantity > 0 ? "In Stock" : "Out of Stock",
+              image: "https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=150&q=80",
+              createdDate: new Date().toISOString().substring(0, 10),
+              updatedDate: new Date().toISOString().substring(0, 10),
+              unit: "kg"
+            };
+
+            if (existsIdx > -1) {
+              updated[existsIdx] = {
+                ...updated[existsIdx],
+                cost: cost,
+                price: price,
+                quantity: updated[existsIdx].quantity + quantity,
+                status: (updated[existsIdx].quantity + quantity) > 0 ? "In Stock" : "Out of Stock",
+                updatedDate: new Date().toISOString().substring(0, 10)
+              };
+            } else {
+              updated.push(newProductObj);
+            }
+            return updated;
+          });
+
+          addNotification(`Product ${name} updated in database.`, "success");
+          updateAiResponse(parsed.response || `Successfully stored product: ${name} (Cost: ₹${cost}, Price: ₹${price}, Stock: ${quantity} units) to Supabase.`);
+          triggerConfetti();
+          actionTriggered = true;
         } else if (parsed.action === 'expense' && parsed.amount) {
           const refCode = `EXP-${String(expenses.length + 1).padStart(3, '0')}`;
           setExpenses(prev => [{
@@ -748,6 +811,94 @@ Rules:
     let responseText = "";
     let isSuccess = false;
     const lowerRaw = raw.toLowerCase();
+
+    // Fallback: Product Addition / Update
+    let addProductMatch = raw.match(/(?:add|create|initialize)\s+(?:new\s+)?product\s+([\w\s\-]+)/i);
+    let isAddProductIntent = !!addProductMatch;
+    let productName = "";
+    if (addProductMatch) {
+      productName = addProductMatch[1].replace(/\b(?:with|at|cost|price|buying|selling|qty|quantity)\b.*$/i, '').trim();
+    } else {
+      const lastAiMsg = chatHistory.slice().reverse().find(m => m.sender === 'ai' && m.text.includes("I can add **"));
+      if (lastAiMsg) {
+        const nameMatch = lastAiMsg.text.match(/I can add \*\*(.*?)\*\*/);
+        if (nameMatch) {
+          productName = nameMatch[1];
+          isAddProductIntent = true;
+        }
+      }
+    }
+
+    if (!isSuccess && isAddProductIntent && productName) {
+      let costMatch = raw.match(/(?:cost|buying|buy|buying\s+price|purchase\s+price|price\s+of\s+buying|bought\s+for)\s*(?:₹|rs\.?\s*)?(\d+)/i);
+      let cost = costMatch ? parseInt(costMatch[1]) : null;
+
+      let priceMatch = raw.match(/(?:price|selling|sell|selling\s+price|retail\s+price|sell\s+for)\s*(?:₹|rs\.?\s*)?(\d+)/i);
+      let price = priceMatch ? parseInt(priceMatch[1]) : null;
+
+      let qtyMatch = raw.match(/(?:quantity|qty|stock|initial|initial\s+stock|count|number\s+of\s+items|add\s+stock\s+of|with)\s+(\d+)/i);
+      let quantity = qtyMatch ? parseInt(qtyMatch[1]) : 0;
+
+      if (cost === null && price === null) {
+        const numMatches = [...raw.matchAll(/\b\d+\b/g)].map(m => parseInt(m[0]));
+        if (numMatches.length >= 2) {
+          if (lowerRaw.includes("buying") || lowerRaw.includes("cost") || lowerRaw.includes("buy")) {
+            cost = numMatches[0];
+            price = numMatches[1];
+            if (numMatches.length >= 3) {
+              quantity = numMatches[2];
+            }
+          }
+        }
+      }
+
+      if (cost === null || price === null) {
+        responseText = `I can add **${productName}** to your inventory. Please specify the **buying price (cost)** and **selling price**. *For example, you can say: "buying price 40, selling price 60, initial quantity 15"*`;
+        isSuccess = true;
+      } else {
+        setProducts(prev => {
+          const existsIdx = prev.findIndex(p => p.name.toLowerCase() === productName.toLowerCase());
+          let updated = [...prev];
+          const newSku = `${productName.substring(0, 3).toUpperCase()}-${String(prev.length + 1).padStart(2, '0')}`;
+          
+          if (existsIdx > -1) {
+            updated[existsIdx] = {
+              ...updated[existsIdx],
+              cost: cost,
+              price: price,
+              quantity: updated[existsIdx].quantity + quantity,
+              status: (updated[existsIdx].quantity + quantity) > 0 ? "In Stock" : "Out of Stock",
+              updatedDate: new Date().toISOString().substring(0, 10)
+            };
+          } else {
+            const newProductObj = {
+              name: productName,
+              sku: newSku,
+              category: "Groceries",
+              cost: cost,
+              price: price,
+              quantity: quantity,
+              minStock: 5,
+              supplier: "Direct Procurement",
+              barcode: `${Math.floor(100000000000 + Math.random() * 900000000000)}`,
+              description: `Fresh ${productName}`,
+              status: quantity > 0 ? "In Stock" : "Out of Stock",
+              image: "https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=150&q=80",
+              createdDate: new Date().toISOString().substring(0, 10),
+              updatedDate: new Date().toISOString().substring(0, 10),
+              unit: "kg"
+            };
+            updated.push(newProductObj);
+          }
+          return updated;
+        });
+
+        addNotification(`Product ${productName} added to database.`, "success");
+        responseText = `✓ **Product Added**. Successfully stored/updated **${productName}** in inventory.\n\n- **Buying Price (Cost)**: ₹${cost}\n- **Selling Price**: ₹${price}\n- **Stock Quantity**: ${quantity} kg\n- **Status**: Saved and Synced to Supabase simultaneously.`;
+        isSuccess = true;
+        triggerConfetti();
+      }
+    }
 
     // A. Business Summary query
     if (lowerRaw.includes("summary") || lowerRaw.includes("business status") || lowerRaw.includes("how is my business") || lowerRaw.includes("how is the business")) {
