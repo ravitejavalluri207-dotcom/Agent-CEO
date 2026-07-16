@@ -1,30 +1,27 @@
-import { createClient } from '@supabase/supabase-js';
 import fs from 'fs';
+import path from 'path';
 
-const envContent = fs.readFileSync('.env', 'utf8');
-const env = {};
-envContent.split('\n').forEach(line => {
-  const parts = line.split('=');
-  if (parts.length >= 2) {
-    env[parts[0].trim()] = parts.slice(1).join('=').trim();
-  }
-});
-
-const supabaseUrl = env.VITE_SUPABASE_URL;
-const supabaseAnonKey = env.VITE_SUPABASE_ANON_KEY;
-
-console.log("URL:", supabaseUrl);
-console.log("KEY:", supabaseAnonKey);
-
-const supabase = createClient(supabaseUrl, supabaseAnonKey);
-
-async function check() {
-  const { data, error } = await supabase.from('products').select('*');
-  if (error) {
-    console.error("Error fetching products:", error);
-  } else {
-    console.log("Fetched products count:", data?.length);
-    console.log("Products list:", data);
-  }
+function searchDir(dir) {
+  const files = fs.readdirSync(dir);
+  files.forEach(file => {
+    const fullPath = path.join(dir, file);
+    const stat = fs.statSync(fullPath);
+    if (stat.isDirectory()) {
+      if (file !== 'node_modules' && file !== '.git' && file !== 'dist' && file !== 'backup') {
+        searchDir(fullPath);
+      }
+    } else {
+      if (file.endsWith('.js') || file.endsWith('.jsx') || file.endsWith('.html')) {
+        const content = fs.readFileSync(fullPath, 'utf8');
+        const lines = content.split('\n');
+        lines.forEach((line, idx) => {
+          if (line.includes('localStorage')) {
+            console.log(`${fullPath}:${idx + 1}: ${line.trim()}`);
+          }
+        });
+      }
+    }
+  });
 }
-check();
+
+searchDir('.');
